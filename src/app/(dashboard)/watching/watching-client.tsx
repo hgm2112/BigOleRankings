@@ -823,6 +823,8 @@ export function WatchingClient({
                                   sideOffset={8}
                                   onOpenAutoFocus={(e) => {
                                     e.preventDefault()
+                                    // On touch/mobile, don't auto-focus: it pops up the keyboard and makes +/- require an extra tap.
+                                    if (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) return
                                     const el = episodeInputRef.current
                                     if (el) {
                                       el.focus()
