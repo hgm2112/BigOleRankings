@@ -114,6 +114,11 @@ export default function DetailedRatingPage({ params }: { params: Promise<{ id: s
       <Card>
         <CardHeader>
           <CardTitle>Detailed Rating</CardTitle>
+          <CardDescription>
+            {entry.title}
+            {entry.year ? ` (${entry.year})` : ""}
+            {entry.media_type ? ` • ${entry.media_type === "tv" ? "TV Show" : "Movie"}` : ""}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
