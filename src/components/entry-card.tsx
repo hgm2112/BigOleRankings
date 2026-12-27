@@ -30,6 +30,8 @@ interface Entry {
   poster_path: string | null
   year: number | null
   gut_rating: number | null
+  gut_rated_at?: string | null
+  watched_on?: string | null
   detailed_enjoyment: number | null
   detailed_impact: number | null
   detailed_recommend: number | null
@@ -71,6 +73,16 @@ export function EntryCard({ entry, onDelete, backQuery, readOnly = false, season
   const isTv = entry.media_type === "tv"
   const hasSeasons = isTv && (entry.seasons?.length ?? 0) > 0
   const seasonRatingMap = new Map(seasonRatings.map((sr) => [sr.season_number, sr]))
+  const formatWatchedDate = (value: string): string => {
+    const [y, m, d] = value.split("-").map(Number)
+    if (!y || !m || !d) return value
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"]
+    return `${months[m - 1]} ${d}, ${y}`
+  }
+  const ratedOnDay = entry.gut_rated_at
+    ? (() => { const dt = new Date(entry.gut_rated_at as string); return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}` })()
+    : null
+  const showLastWatched = !!(entry.watched_on && (!ratedOnDay || entry.watched_on !== ratedOnDay))
 
   const noteButton = entry.notes ? (
     <TooltipProvider delayDuration={150}>
@@ -231,6 +243,10 @@ export function EntryCard({ entry, onDelete, backQuery, readOnly = false, season
               )}
             </div>
           </div>
+
+          {showLastWatched && (
+            <p className="text-xs text-muted-foreground mt-1.5">Last watched: {formatWatchedDate(entry.watched_on!)}</p>
+          )}
 
           <div className="mt-auto">
             {hasDetailed && (

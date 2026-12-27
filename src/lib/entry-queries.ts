@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 export const ENTRY_SELECT = `id, user_id, media_id,
-  gut_rating, gut_rated_at,
+  gut_rating, gut_rated_at, watched_on,
   detailed_enjoyment, detailed_impact, detailed_recommend, detailed_watch_again, detailed_rated_at,
   notes, notes_spoiler, weight, created_at, updated_at,
   media:media_id (id, tmdb_id, media_type, title, poster_path, year, genres,
@@ -45,6 +45,7 @@ export interface FlatEntry {
   seasons: FlatSeason[]
   gut_rating: number | null
   gut_rated_at: string | null
+  watched_on: string | null
   detailed_enjoyment: number | null
   detailed_impact: number | null
   detailed_recommend: number | null
@@ -99,6 +100,7 @@ export function flattenEntry(row: any, dnfSeasonKeys?: Set<string>): FlatEntry {
     })) : [],
     gut_rating: row.gut_rating,
     gut_rated_at: row.gut_rated_at,
+    watched_on: row.watched_on ?? null,
     detailed_enjoyment: row.detailed_enjoyment,
     detailed_impact: row.detailed_impact,
     detailed_recommend: row.detailed_recommend,

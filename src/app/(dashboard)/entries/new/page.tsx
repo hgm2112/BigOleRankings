@@ -52,6 +52,10 @@ export default function NewEntryPage() {
   const [gutRating, setGutRating] = useState(50)
   const [notes, setNotes] = useState("")
   const [notesSpoiler, setNotesSpoiler] = useState(false)
+  const [watchedOn, setWatchedOn] = useState(() => {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+  })
   const [seasonRatings, setSeasonRatings] = useState<SeasonRatingValue[]>([])
 
   const tmdbIdParam = searchParams.get("tmdb_id")
@@ -256,6 +260,7 @@ export default function NewEntryPage() {
         gut_rating: gutRating,
         notes,
         notes_spoiler: notesSpoiler,
+        watched_on: watchedOn || null,
         runtime: selected!.runtime,
         status: selected!.status ?? null,
         next_air_date: selected!.next_air_date ?? null,
@@ -344,9 +349,11 @@ export default function NewEntryPage() {
                 gutRating={gutRating}
                 notes={notes}
                 notesSpoiler={notesSpoiler}
+                watchedOn={watchedOn}
                 onGutRatingChange={setGutRating}
                 onNotesChange={setNotes}
                 onNotesSpoilerChange={setNotesSpoiler}
+                onWatchedOnChange={setWatchedOn}
               />
               <div className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
                 Trust your gut. Or don&apos;t... but here is where you can decide what quick rating you would give this show or movie. This is a way to express your overall impression of an entry. Try not to be rash... but trust your intuition. Hint: there is always the detailed rating. Come back in about a week and break it down by enjoyment, impact, recommend, and watch again.

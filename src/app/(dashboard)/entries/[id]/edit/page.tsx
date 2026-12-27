@@ -10,8 +10,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { ArrowLeft, Trash2 } from "lucide-react"
+import { ArrowLeft, Trash2, Plus, X } from "lucide-react"
 import Link from "next/link"
 import { use } from "react"
 import { ENTRY_SELECT, flattenEntry } from "@/lib/entry-queries"
@@ -42,6 +43,11 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
   const [initialGutRating, setInitialGutRating] = useState<number | null>(null)
   const [notes, setNotes] = useState("")
   const [notesSpoiler, setNotesSpoiler] = useState(false)
+  const [watchedOn, setWatchedOn] = useState(() => {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+  })
+  const [extraWatchedDates, setExtraWatchedDates] = useState<string[]>([])
   const [weight, setWeight] = useState(0)
   const [enjoyment, setEnjoyment] = useState(30)
   const [impact, setImpact] = useState(10)
@@ -78,6 +84,27 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
       setInitialGutRating(entry.gut_rating ?? null)
       setNotes(entry.notes ?? "")
       setNotesSpoiler(entry.notes_spoiler === true)
+      const initialWatchedOn = entry.watched_on || (entry.gut_rated_at ? (() => { const dt = new Date(entry.gut_rated_at); return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}` })() : null)
+      if (initialWatchedOn) setWatchedOn(initialWatchedOn)
+
+      const { data: { user: watchUser } } = await supabase.auth.getUser()
+      if (watchUser && entry.media_id) {
+        const { data: wdRows } = await supabase
+          .from("rating_watch_dates")
+          .select("watched_on")
+          .eq("user_id", watchUser.id)
+          .eq("media_id", entry.media_id)
+          .order("watched_on", { ascending: false })
+        const dates = Array.from(new Set(((wdRows ?? []) as Array<{watched_on: string}>).map(r => r.watched_on).filter(Boolean)))
+        if (dates.length > 0) {
+          setExtraWatchedDates(dates)
+          setWatchedOn(dates[0])
+        } else if (initialWatchedOn) {
+          setExtraWatchedDates([initialWatchedOn])
+        }
+      } else if (initialWatchedOn) {
+        setExtraWatchedDates([initialWatchedOn])
+      }
       setWeight(entry.weight ?? 0)
       setEnjoyment(entry.detailed_enjoyment ?? 30)
       setImpact(entry.detailed_impact ?? 10)
@@ -112,6 +139,30 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
     fetchEntry()
   }, [id, supabase, router])
 
+  const addWatchedDate = () => {
+    const d = new Date()
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    setExtraWatchedDates((prev) => [today, ...prev])
+    setWatchedOn(today)
+  }
+  const updateWatchedDate = (idx: number, value: string) => {
+    setExtraWatchedDates((prev) => {
+      const next = [...prev]
+      next[idx] = value
+      const sorted = [...next].filter(Boolean).sort().reverse()
+      if (sorted[0]) setWatchedOn(sorted[0])
+      return next
+    })
+  }
+  const removeWatchedDate = (idx: number) => {
+    setExtraWatchedDates((prev) => {
+      const next = prev.filter((_, i) => i !== idx)
+      const sorted = [...next].filter(Boolean).sort().reverse()
+      if (sorted[0]) setWatchedOn(sorted[0])
+      return next.length > 0 ? next : prev
+    })
+  }
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
@@ -129,6 +180,7 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
         gut_rating: gutRating,
         notes,
         notes_spoiler: notesSpoiler,
+        watched_on: watchedOn || null,
         weight,
         updated_at: new Date().toISOString(),
         ...(detailedChanged
@@ -147,6 +199,38 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
       setError(updateError.message)
       setSaving(false)
       return
+    }
+
+    const { data: { user: saveUser } } = await supabase.auth.getUser()
+    if (saveUser && entry?.media_id) {
+      const cleaned = Array.from(new Set(extraWatchedDates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort().reverse()
+      const latest = cleaned[0] || null
+      const { error: watchDeleteError } = await supabase
+        .from("rating_watch_dates")
+        .delete()
+        .eq("user_id", saveUser.id)
+        .eq("media_id", entry.media_id)
+      if (watchDeleteError) {
+        setError(`Rating saved, but watched dates failed to save: ${watchDeleteError.message}`)
+        setSaving(false)
+        return
+      }
+      if (cleaned.length > 0) {
+        const { error: watchInsertError } = await supabase
+          .from("rating_watch_dates")
+          .insert(cleaned.map((d) => ({ user_id: saveUser.id, media_id: entry.media_id, watched_on: d })))
+        if (watchInsertError) {
+          setError(`Rating saved, but watched dates failed to save: ${watchInsertError.message}`)
+          setSaving(false)
+          return
+        }
+      }
+      const { error: watchedOnError } = await supabase.from("ratings").update({ watched_on: latest }).eq("id", id)
+      if (watchedOnError) {
+        setError(`Rating saved, but watched date failed to save: ${watchedOnError.message}`)
+        setSaving(false)
+        return
+      }
     }
 
     // Record rating history for actual changes (best-effort, non-blocking for save).
@@ -381,6 +465,33 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
               onNotesChange={setNotes}
               onNotesSpoilerChange={setNotesSpoiler}
             />
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label>Last watched dates</Label>
+                <Button type="button" variant="outline" size="sm" onClick={addWatchedDate}>
+                  <Plus className="h-4 w-4 mr-1" />Add date
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {extraWatchedDates.map((d, idx) => (
+                  <div key={`${idx}-${d}`} className="flex items-center gap-2 flex-wrap">
+                    <Input
+                      type="date"
+                      value={d}
+                      onChange={(e) => updateWatchedDate(idx, e.target.value)}
+                      className="max-w-xs"
+                    />
+                    {extraWatchedDates.length > 1 && (
+                      <Button type="button" variant="ghost" size="icon" onClick={() => removeWatchedDate(idx)} aria-label="Remove date">
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {d === watchedOn && <span className="text-xs text-muted-foreground">(last watched)</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
 
             <Separator />
             <h3 className="font-semibold">Detailed Rating</h3>

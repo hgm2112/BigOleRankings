@@ -225,6 +225,14 @@ export default async function EntryDetailPage({ params, searchParams }: { params
 
   const watchlistState = await getWatchlistEligibilityForMediaId(supabase, user.id, entry.media_id)
 
+  const { data: watchDateRows } = await supabase
+    .from("rating_watch_dates")
+    .select("watched_on")
+    .eq("user_id", entry.user_id)
+    .eq("media_id", entry.media_id)
+    .order("watched_on", { ascending: false })
+  const watchedDates = Array.from(new Set(((watchDateRows ?? []) as Array<{ watched_on: string }>).map((r) => r.watched_on).filter(Boolean)))
+
   return (
     <EntryDetailClient
       entry={entry}
@@ -246,6 +254,7 @@ export default async function EntryDetailPage({ params, searchParams }: { params
       manualRewatchBySeason={manualRewatchBySeason}
       ratingHistory={ratingHistory}
       watchlistState={watchlistState}
+      watchedDates={watchedDates}
     />
   )
 }

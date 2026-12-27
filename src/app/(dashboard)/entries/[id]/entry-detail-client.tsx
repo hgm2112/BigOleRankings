@@ -62,6 +62,7 @@ interface Entry {
   detailed_rated_at: string | null
   notes: string | null
   notes_spoiler?: boolean
+  watched_on?: string | null
   weight: number
   tmdb_id: number
   status: string | null
@@ -114,6 +115,7 @@ export function EntryDetailClient({
   manualRewatchBySeason = {},
   ratingHistory = [],
   watchlistState,
+  watchedDates = [],
 }: {
   entry: Entry
   ownerProfile: { username: string; display_name: string | null } | null
@@ -134,6 +136,7 @@ export function EntryDetailClient({
   manualRewatchBySeason?: Record<number, number>
   ratingHistory?: RatingHistoryRow[]
   watchlistState?: WatchlistState
+  watchedDates?: string[]
 }) {
   const { prefs } = useCustomization()
   const posterUrl = entry.poster_path
@@ -149,6 +152,7 @@ export function EntryDetailClient({
 
   const [overview, setOverview] = useState<string | null>(null)
   const [showSpoilerNotes, setShowSpoilerNotes] = useState(false)
+  const [showWatchedHistory, setShowWatchedHistory] = useState(false)
   const [overviewLoading, setOverviewLoading] = useState(true)
   const [overviewError, setOverviewError] = useState(false)
   const [cast, setCast] = useState<{ id: number; name: string; character: string }[]>([])
@@ -389,6 +393,24 @@ export function EntryDetailClient({
 
   const ownerName = ownerProfile?.display_name || ownerProfile?.username || "this user"
   const addRatingHref = `/entries/new?tmdb_id=${entry.tmdb_id}&media_type=${entry.media_type}&title=${encodeURIComponent(entry.title)}${entry.year != null ? `&year=${entry.year}` : ""}${entry.poster_path ? `&poster_path=${encodeURIComponent(entry.poster_path)}` : ""}&returnTo=${encodeURIComponent(`/entries/${entry.id}`)}`
+  const formatWatchedDate = (value: string): string => {
+    const [y, m, d] = value.split("-").map(Number)
+    if (!y || !m || !d) return value
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"]
+    return `${months[m - 1]} ${d}, ${y}`
+  }
+  const ratedOnDay = entry.gut_rated_at
+    ? (() => {
+        const dt = new Date(entry.gut_rated_at as string)
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`
+      })()
+    : null
+  const allWatchedDates = (watchedDates && watchedDates.length > 0)
+    ? watchedDates
+    : (entry.watched_on ? [entry.watched_on] : [])
+  const lastWatchedDate = allWatchedDates[0] ?? null
+  const pastWatchedDates = allWatchedDates.slice(1)
+  const showLastWatched = !!(lastWatchedDate && ((!ratedOnDay || lastWatchedDate !== ratedOnDay) || pastWatchedDates.length > 0))
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -541,6 +563,30 @@ export function EntryDetailClient({
                 renderRewatchCounter(null, displayFullSeriesRewatchCount, seasons.length === 1 ? "Rewatched" : "Show rewatches")
               )}
             </div>
+            {showLastWatched && (
+              <div className="space-y-1">
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <span>Last watched: {formatWatchedDate(lastWatchedDate as string)}</span>
+                  {pastWatchedDates.length > 0 && (
+                    <button
+                      type="button"
+                      className="inline-flex items-center hover:text-foreground"
+                      onClick={() => setShowWatchedHistory((v) => !v)}
+                      aria-label={showWatchedHistory ? "Hide watch history" : "Show watch history"}
+                    >
+                      {showWatchedHistory ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                    </button>
+                  )}
+                </div>
+                {showWatchedHistory && pastWatchedDates.length > 0 && (
+                  <div className="pl-2 space-y-0.5">
+                    {pastWatchedDates.map((d, i) => (
+                      <p key={`${d}-${i}`} className="text-xs text-muted-foreground">{formatWatchedDate(d)}</p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             {isOwner && !hasDetailed && (
               <Button size="sm" asChild>
                 <Link href={`/entries/${entry.id}/detailed`}><ClipboardList className="h-4 w-4 mr-1" />Add Detailed Rating</Link>

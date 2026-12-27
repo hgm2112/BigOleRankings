@@ -94,11 +94,16 @@ export async function POST(request: NextRequest) {
   }
 
   // 3. Insert the user's rating
+  const watchedOn = typeof body.watched_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.watched_on)
+    ? body.watched_on
+    : null
+
   const { error } = await supabase.from("ratings").insert({
     user_id: user.id,
     media_id: mediaId,
     gut_rating: body.gut_rating,
     gut_rated_at: new Date().toISOString(),
+    watched_on: watchedOn,
     weight: body.weight ?? 0,
     notes: body.notes || "",
     notes_spoiler: body.notes_spoiler === true,
@@ -109,6 +114,14 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: "You've already rated this title!" }, { status: 409 })
     }
     return Response.json({ error: error.message }, { status: 500 })
+  }
+
+  if (watchedOn) {
+    await supabase.from("rating_watch_dates").insert({
+      user_id: user.id,
+      media_id: mediaId,
+      watched_on: watchedOn,
+    })
   }
 
   // === Guard: skip detailed rating reminder if user already has one for this title ===
