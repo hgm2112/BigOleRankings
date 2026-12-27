@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Separator } from "@/components/ui/separator"
 import { MediaTypeBadge } from "@/components/media-type-badge"
 import { PosterLightbox } from "@/components/poster-lightbox"
-import { ArrowLeft, Bookmark, BookmarkPlus, Eye, Film, Loader2, Minus, PlayCircle, Plus, Repeat, Star, Tv } from "lucide-react"
+import { ArrowLeft, Bookmark, BookmarkPlus, ExternalLink, Eye, Film, Loader2, Minus, PlayCircle, Plus, Repeat, Star, Tv } from "lucide-react"
 import { todayLocalDate } from "@/lib/watching"
 
 interface TMDBSeason {
@@ -22,6 +22,12 @@ interface TMDBSeason {
   air_year: number | null
   air_date: string | null
   episode_count: number
+}
+
+interface TMDBCastMember {
+  id: number
+  name: string
+  character: string
 }
 
 interface TMDBTitleDetails {
@@ -38,6 +44,9 @@ interface TMDBTitleDetails {
   status: string | null
   next_air_date: string | null
   network: string | null
+  cast?: TMDBCastMember[]
+  tmdb_url?: string
+  imdb_url?: string | null
 }
 
 interface WatchlistState {
@@ -64,6 +73,7 @@ export function TitleDetailClient({
   avgDetailedRating = null,
   manualRewatchWhole = 0,
   manualRewatchBySeason = {},
+  backHref = "/entries",
 }: {
   details: TMDBTitleDetails
   mediaId: string | null
@@ -74,6 +84,7 @@ export function TitleDetailClient({
   avgDetailedRating?: number | null
   manualRewatchWhole?: number
   manualRewatchBySeason?: Record<number, number>
+  backHref?: string
 }) {
   const router = useRouter()
   const [watchlist, setWatchlist] = useState<WatchlistState>(initialWatchlist)
@@ -284,7 +295,7 @@ export function TitleDetailClient({
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="sm" asChild>
-          <Link href="/entries"><ArrowLeft className="h-4 w-4 mr-1" />Back</Link>
+          <Link href={backHref}><ArrowLeft className="h-4 w-4 mr-1" />Back</Link>
         </Button>
       </div>
 
@@ -353,34 +364,54 @@ export function TitleDetailClient({
                 <p className="text-sm text-muted-foreground leading-relaxed">{details.overview}</p>
               )}
 
+              {details.cast && details.cast.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground mb-1">Stars</p>
+                  <p className="text-sm">{details.cast.map((c) => c.name).join(", ")}</p>
+                </div>
+              )}
+
+              {(details.tmdb_url || details.imdb_url) && (
+                <div className="flex items-center gap-3 flex-wrap justify-center sm:justify-start">
+                  {details.tmdb_url && (
+                    <a href={details.tmdb_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-sm hover:opacity-90 transition-opacity" aria-label="View on TMDB">
+                      <img src="/logos/tmdb.svg" alt="TMDB" className="h-6 w-auto" />
+                    </a>
+                  )}
+                  {details.imdb_url && (
+                    <a href={details.imdb_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-sm hover:opacity-90 transition-opacity" aria-label="View on IMDb">
+                      <img src="/logos/imdb.svg" alt="IMDb" className="h-6 w-auto" />
+                    </a>
+                  )}
+                </div>
+              )}
+
               <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
-                <div className="flex gap-2 w-full justify-center sm:w-auto sm:contents">
+                <div className="flex gap-1.5 sm:gap-2 w-full sm:w-auto sm:contents">
                   <Button
-                    variant={watchlist.onWatchlist ? "secondary" : "outline"}
+                    variant="outline"
                     onClick={addToWatchlist}
                     disabled={watchlistBusy || !watchlist.eligible}
-                    className="flex-1 sm:flex-initial"
+                    className="flex-1 min-w-0 px-2 sm:px-4 sm:flex-initial bg-[#7a2e4d] text-[#f5eef1] hover:bg-[#943f60] hover:text-white border-[#e8c0d0]/30"
                   >
-                    {watchlistBusy ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : watchlist.onWatchlist ? <Bookmark className="h-4 w-4 mr-1.5" /> : <BookmarkPlus className="h-4 w-4 mr-1.5" />}
+                    {watchlistBusy ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin shrink-0" /> : watchlist.onWatchlist ? <Bookmark className="h-4 w-4 mr-1.5 shrink-0" /> : <BookmarkPlus className="h-4 w-4 mr-1.5 shrink-0" />}
                     {watchlistLabel}
                   </Button>
 
                   {activeWatching ? (
-                    <Button variant="secondary" asChild className="flex-1 sm:flex-initial">
-                      <Link href="/watching"><PlayCircle className="h-4 w-4 mr-1.5" />Currently Watching</Link>
+                    <Button variant="outline" asChild className="flex-1 min-w-0 px-2 sm:px-4 sm:flex-initial bg-[#0c4a6e] text-[#eef8ff] hover:bg-[#0f5a85] hover:text-white border-[#7dd3fc]/30">
+                      <Link href="/watching"><PlayCircle className="h-4 w-4 mr-1.5 shrink-0" />Currently Watching</Link>
                     </Button>
                   ) : (
-                    <Button onClick={openStartWatching} disabled={details.media_type === "tv" && seasons.length === 0} className="flex-1 sm:flex-initial">
-                      <PlayCircle className="h-4 w-4 mr-1.5" />Start Watching
+                    <Button onClick={openStartWatching} disabled={details.media_type === "tv" && seasons.length === 0} className="flex-1 min-w-0 px-2 sm:px-4 sm:flex-initial bg-[#0c4a6e] text-[#eef8ff] hover:bg-[#0f5a85] hover:text-white border-[#7dd3fc]/30">
+                      <PlayCircle className="h-4 w-4 mr-1.5 shrink-0" />Start Watching
                     </Button>
                   )}
                 </div>
 
-                <div className="flex justify-center w-full sm:w-auto sm:contents">
-                  <Button variant="ghost" asChild>
-                    <Link href={rateHref}><Star className="h-4 w-4 mr-1.5" />Rate this</Link>
-                  </Button>
-                </div>
+                <Button variant="outline" asChild className="w-full sm:w-auto bg-[#8a5b00] text-[#fff8e8] hover:bg-[#a06a00] hover:text-white border-[#ffd27a]/40">
+                  <Link href={rateHref}><Star className="h-4 w-4 mr-1.5 shrink-0" />Rate this</Link>
+                </Button>
               </div>
 
               {watchlistMsg && <p className="text-sm text-green-600">{watchlistMsg}</p>}

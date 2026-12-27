@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 80" role="img" aria-label="TMDB">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#90CEA1"/>
+      <stop offset="100%" stop-color="#01B4E4"/>
+    </linearGradient>
+  </defs>
+  <rect width="190" height="80" rx="10" fill="#0d253f"/>
+  <text x="95" y="49" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="38" fill="url(#g)">TMDB</text>
+</svg>

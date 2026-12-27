@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   }
 
   const endpoint = type === "tv" ? `tv/${tmdbId}` : `movie/${tmdbId}`
-  const url = `${TMDB_BASE}/${endpoint}?language=en-US`
+  const url = `${TMDB_BASE}/${endpoint}?language=en-US&append_to_response=credits,external_ids`
 
   try {
     const res = await fetch(url, {
@@ -75,6 +75,15 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const cast = (item.credits?.cast || [])
+      .slice(0, 6)
+      .map((c: any) => ({ id: c.id as number, name: c.name as string, character: (c.character ?? "") as string }))
+      .filter((c: any) => c.name)
+
+    const imdbId = (item.external_ids?.imdb_id as string | null) || null
+    const tmdbUrl = isTv ? `https://www.themoviedb.org/tv/${item.id}` : `https://www.themoviedb.org/movie/${item.id}`
+    const imdbUrl = imdbId ? `https://www.imdb.com/title/${imdbId}` : null
+
     const result = {
       tmdb_id: item.id,
       title: isTv ? item.name : item.title,
@@ -89,6 +98,10 @@ export async function GET(request: NextRequest) {
       status: isTv ? item.status ?? null : null,
       next_air_date: isTv ? item.next_episode_to_air?.air_date ?? null : null,
       network: isTv ? (item.networks?.[0]?.name ?? null) : null,
+      cast,
+      tmdb_url: tmdbUrl,
+      imdb_id: imdbId,
+      imdb_url: imdbUrl,
       next_episode_to_air: isTv && nextEpisode ? {
         season_number: nextEpisode.season_number ?? null,
         episode_number: nextEpisode.episode_number ?? null,

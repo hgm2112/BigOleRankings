@@ -13,7 +13,7 @@ import { useCustomization } from "@/components/customization-provider"
 import { PosterLightbox } from "@/components/poster-lightbox"
 import { formatDate } from "@/lib/format-date"
 import { usePosterTheme } from "@/hooks/use-poster-theme"
-import { Edit3, ArrowLeft, ClipboardList, ChevronDown, ChevronUp, Eye, Repeat, BookmarkPlus, BookmarkCheck, Minus, Plus, UserRound } from "lucide-react"
+import { Edit3, ArrowLeft, ClipboardList, ChevronDown, ChevronUp, Eye, Repeat, BookmarkPlus, BookmarkCheck, Minus, Plus, UserRound, ExternalLink } from "lucide-react"
 import { Film, Tv } from "lucide-react"
 
 type SeasonRewatchStat = { completed: number; additional: number }
@@ -149,6 +149,9 @@ export function EntryDetailClient({
   const [overview, setOverview] = useState<string | null>(null)
   const [overviewLoading, setOverviewLoading] = useState(true)
   const [overviewError, setOverviewError] = useState(false)
+  const [cast, setCast] = useState<{ id: number; name: string; character: string }[]>([])
+  const [tmdbUrl, setTmdbUrl] = useState<string | null>(null)
+  const [imdbUrl, setImdbUrl] = useState<string | null>(null)
   const [liveStatus, setLiveStatus] = useState<string | null>(null)
   const [liveNextAirDate, setLiveNextAirDate] = useState<string | null>(null)
   const [expandedFollowers, setExpandedFollowers] = useState<Set<string>>(new Set())
@@ -348,6 +351,9 @@ export function EntryDetailClient({
       .then(data => {
         setOverview(data?.overview ?? null)
         if (!data?.overview) setOverviewError(true)
+        setCast(Array.isArray(data?.cast) ? data.cast : [])
+        setTmdbUrl(typeof data?.tmdb_url === "string" ? data.tmdb_url : null)
+        setImdbUrl(typeof data?.imdb_url === "string" ? data.imdb_url : null)
         if (data?.status != null) {
           setLiveStatus(data.status)
           setLiveNextAirDate(data.next_air_date ?? null)
@@ -374,6 +380,9 @@ export function EntryDetailClient({
       })
       .catch(() => {
         setOverview(null)
+        setCast([])
+        setTmdbUrl(null)
+        setImdbUrl(null)
         setOverviewError(true)
         setOverviewLoading(false)
       })
@@ -600,14 +609,36 @@ export function EntryDetailClient({
       </div>
 
       <Separator />
-      <div>
-        <h2 className="font-semibold mb-1">Synopsis</h2>
-        {overviewLoading ? (
-          <p className="text-sm text-muted-foreground italic">Loading synopsis...</p>
-        ) : overviewError ? (
-          <p className="text-sm text-muted-foreground italic">Could not load synopsis</p>
-        ) : (
-          <p className="text-sm text-muted-foreground">{overview}</p>
+      <div className="space-y-3">
+        <div>
+          <h2 className="font-semibold mb-1">Synopsis</h2>
+          {overviewLoading ? (
+            <p className="text-sm text-muted-foreground italic">Loading synopsis...</p>
+          ) : overviewError ? (
+            <p className="text-sm text-muted-foreground italic">Could not load synopsis</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">{overview}</p>
+          )}
+        </div>
+        {cast.length > 0 && (
+          <div>
+            <p className="text-xs font-medium text-muted-foreground mb-1">Stars</p>
+            <p className="text-sm">{cast.map((c) => c.name).join(", ")}</p>
+          </div>
+        )}
+        {(tmdbUrl || imdbUrl) && (
+          <div className="flex items-center gap-3 flex-wrap">
+            {tmdbUrl && (
+              <a href={tmdbUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-sm hover:opacity-90 transition-opacity" aria-label="View on TMDB">
+                <img src="/logos/tmdb.svg" alt="TMDB" className="h-6 w-auto" />
+              </a>
+            )}
+            {imdbUrl && (
+              <a href={imdbUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-sm hover:opacity-90 transition-opacity" aria-label="View on IMDb">
+                <img src="/logos/imdb.svg" alt="IMDb" className="h-6 w-auto" />
+              </a>
+            )}
+          </div>
         )}
       </div>
 

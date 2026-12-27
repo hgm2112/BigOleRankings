@@ -32,6 +32,10 @@ interface TMDBSearchProps {
   onSelect: (item: TMDBResult) => void
   onAddToWatchlist?: (item: TMDBResult) => Promise<void> | void
   selectionMode?: "rating" | "watching" | "watchlist"
+  initialQuery?: string
+  initialType?: string
+  detailsReturnTo?: string
+  onQueryChange?: (query: string, type: string) => void
 }
 
 function reasonLabel(reason: TMDBResult["ineligible_reason"]): string | null {
@@ -47,9 +51,9 @@ function reasonLabel(reason: TMDBResult["ineligible_reason"]): string | null {
   }
 }
 
-export function TMDSearch({ onSelect, onAddToWatchlist, selectionMode = "rating" }: TMDBSearchProps) {
-  const [query, setQuery] = useState("")
-  const [type, setType] = useState("movie")
+export function TMDSearch({ onSelect, onAddToWatchlist, selectionMode = "rating", initialQuery = "", initialType = "movie", detailsReturnTo, onQueryChange }: TMDBSearchProps) {
+  const [query, setQuery] = useState(initialQuery)
+  const [type, setType] = useState(initialType)
   const [results, setResults] = useState<TMDBResult[]>([])
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
@@ -57,6 +61,8 @@ export function TMDSearch({ onSelect, onAddToWatchlist, selectionMode = "rating"
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const didInitialSearchRef = useRef(false)
+  const lastReportedRef = useRef<string>(`${initialQuery}__${initialType}`)
 
   const runSearch = async (q: string, t: string) => {
     if (!q.trim()) {
@@ -84,6 +90,22 @@ export function TMDSearch({ onSelect, onAddToWatchlist, selectionMode = "rating"
       if (!controller.signal.aborted) setLoading(false)
     }
   }
+
+  useEffect(() => {
+    const key = `${query}__${type}`
+    if (key === lastReportedRef.current) return
+    lastReportedRef.current = key
+    onQueryChange?.(query, type)
+  }, [query, type, onQueryChange])
+
+  useEffect(() => {
+    if (didInitialSearchRef.current) return
+    if (initialQuery.trim()) {
+      didInitialSearchRef.current = true
+      void runSearch(initialQuery, selectionMode === "watchlist" ? "all" : initialType)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (selectionMode !== "watchlist") return
@@ -241,7 +263,7 @@ export function TMDSearch({ onSelect, onAddToWatchlist, selectionMode = "rating"
                       {item.year && <span>{item.year}</span>}
                     </div>
                     {item.overview && (
-                      <p className="hidden sm:line-clamp-1 text-xs text-muted-foreground mt-0.5">{item.overview}</p>
+                      <p className="line-clamp-2 text-xs text-muted-foreground mt-0.5">{item.overview}</p>
                     )}
                     {!eligible && label && (
                       <p className="text-xs text-muted-foreground mt-1">{label}</p>
@@ -273,11 +295,14 @@ export function TMDSearch({ onSelect, onAddToWatchlist, selectionMode = "rating"
             }
 
             const canSelect = !item.already_rated || selectionMode === "watching"
+            const detailsHref = detailsReturnTo
+              ? `/title/${item.media_type}/${item.tmdb_id}?returnTo=${encodeURIComponent(detailsReturnTo)}`
+              : `/title/${item.media_type}/${item.tmdb_id}`
             return (
               <Card
-                key={item.tmdb_id}
+                key={key}
                 className={`flex items-center gap-3 p-3 transition-colors ${
-                  canSelect ? "cursor-pointer hover:bg-accent" : "cursor-default opacity-80"
+                  canSelect ? "cursor-pointer hover:bg-accent" : "cursor-default"
                 }`}
                 onClick={() => {
                   if (canSelect) onSelect(item)
@@ -292,7 +317,7 @@ export function TMDSearch({ onSelect, onAddToWatchlist, selectionMode = "rating"
                     {item.media_type === "tv" ? <Tv className="h-4 w-4 text-muted-foreground" /> : <Film className="h-4 w-4 text-muted-foreground" />}
                   </div>
                 )}
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="font-medium text-sm truncate">{item.title}</p>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
                     <span>{item.year}</span>
@@ -304,10 +329,10 @@ export function TMDSearch({ onSelect, onAddToWatchlist, selectionMode = "rating"
                     )}
                   </div>
                   {item.overview && (
-                    <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{item.overview}</p>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{item.overview}</p>
                   )}
                 </div>
-                <div className="ml-auto flex items-center gap-2 flex-shrink-0">
+                <div className="ml-auto flex flex-col items-end gap-2 flex-shrink-0">
                   {item.already_rated ? (
                     selectionMode === "watching" ? (
                       <>
@@ -338,6 +363,13 @@ export function TMDSearch({ onSelect, onAddToWatchlist, selectionMode = "rating"
                       Select
                     </Button>
                   )}
+                  <Link
+                    href={detailsHref}
+                    onClick={(e) => e.stopPropagation()}
+                    className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                  >
+                    View details
+                  </Link>
                 </div>
               </Card>
             )

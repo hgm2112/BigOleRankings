@@ -15,6 +15,12 @@ interface TMDBSeason {
   episode_count: number
 }
 
+interface TMDBCastMember {
+  id: number
+  name: string
+  character: string
+}
+
 interface TMDBTitleDetails {
   tmdb_id: number
   title: string
@@ -29,12 +35,15 @@ interface TMDBTitleDetails {
   status: string | null
   next_air_date: string | null
   network: string | null
+  cast: TMDBCastMember[]
+  tmdb_url: string
+  imdb_url: string | null
 }
 
 async function fetchTitleDetails(type: "movie" | "tv", tmdbId: number): Promise<TMDBTitleDetails | null> {
   if (!TMDB_ACCESS_TOKEN) return null
   const endpoint = type === "tv" ? `tv/${tmdbId}` : `movie/${tmdbId}`
-  const url = `${TMDB_BASE}/${endpoint}?language=en-US`
+  const url = `${TMDB_BASE}/${endpoint}?language=en-US&append_to_response=credits,external_ids`
   try {
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${TMDB_ACCESS_TOKEN}` },
@@ -59,6 +68,14 @@ async function fetchTitleDetails(type: "movie" | "tv", tmdbId: number): Promise<
           }))
       : null
 
+    const cast = (item.credits?.cast || [])
+      .slice(0, 6)
+      .map((c: any) => ({ id: c.id as number, name: c.name as string, character: (c.character ?? "") as string }))
+      .filter((c: any) => c.name)
+    const imdbId = (item.external_ids?.imdb_id as string | null) || null
+    const tmdbUrl = isTv ? `https://www.themoviedb.org/tv/${item.id}` : `https://www.themoviedb.org/movie/${item.id}`
+    const imdbUrl = imdbId ? `https://www.imdb.com/title/${imdbId}` : null
+
     return {
       tmdb_id: item.id,
       title: isTv ? item.name : item.title,
@@ -73,6 +90,9 @@ async function fetchTitleDetails(type: "movie" | "tv", tmdbId: number): Promise<
       status: isTv ? (item.status ?? null) : null,
       next_air_date: isTv ? (item.next_episode_to_air?.air_date ?? null) : null,
       network: isTv ? (item.networks?.[0]?.name ?? null) : null,
+      cast,
+      tmdb_url: tmdbUrl,
+      imdb_url: imdbUrl,
     }
   } catch {
     return null
@@ -81,10 +101,14 @@ async function fetchTitleDetails(type: "movie" | "tv", tmdbId: number): Promise<
 
 export default async function TitlePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ type: string; tmdbId: string }>
+  searchParams: Promise<{ returnTo?: string }>
 }) {
   const { type, tmdbId } = await params
+  const sp = await searchParams
+  const backHref = sp.returnTo && sp.returnTo.startsWith("/") && !sp.returnTo.startsWith("//") ? sp.returnTo : "/entries"
   if (type !== "movie" && type !== "tv") notFound()
   const idNum = Number(tmdbId)
   if (!Number.isInteger(idNum) || idNum <= 0) notFound()
@@ -182,6 +206,7 @@ export default async function TitlePage({
       avgDetailedRating={avgDetailedRating}
       manualRewatchWhole={manualRewatchWhole}
       manualRewatchBySeason={manualRewatchBySeason}
+      backHref={backHref}
     />
   )
 }

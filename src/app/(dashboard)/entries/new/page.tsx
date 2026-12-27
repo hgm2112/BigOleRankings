@@ -60,6 +60,25 @@ export default function NewEntryPage() {
   const posterPathParam = searchParams.get("poster_path")
   const returnToParam = searchParams.get("returnTo")
   const returnTo = returnToParam && returnToParam.startsWith("/") && !returnToParam.startsWith("//") ? returnToParam : null
+  const initialQ = searchParams.get("q") ?? ""
+  const initialQType = searchParams.get("qType") ?? "movie"
+  const detailsReturnTo = (() => {
+    const params = new URLSearchParams(searchParams.toString())
+    const qs = params.toString()
+    return `/entries/new${qs ? `?${qs}` : ""}`
+  })()
+
+  const handleQueryChange = (q: string, t: string) => {
+    const params = new URLSearchParams(searchParams.toString())
+    if (q) params.set("q", q)
+    else params.delete("q")
+    if (t && t !== "movie") params.set("qType", t)
+    else params.delete("qType")
+    const qs = params.toString()
+    const next = `/entries/new${qs ? `?${qs}` : ""}`
+    const current = `/entries/new${searchParams.toString() ? `?${searchParams.toString()}` : ""}`
+    if (next !== current) router.replace(next, { scroll: false })
+  }
 
   const handleSeasonChange = (seasonNumber: number, rating: number | null, dnf: boolean) => {
     setSeasonRatings((prev) => {
@@ -366,7 +385,13 @@ export default function NewEntryPage() {
 
       <Card>
         <CardContent className="pt-6">
-          <TMDSearch onSelect={handleSelect} />
+          <TMDSearch
+            onSelect={handleSelect}
+            initialQuery={initialQ}
+            initialType={initialQType}
+            detailsReturnTo={detailsReturnTo}
+            onQueryChange={handleQueryChange}
+          />
         </CardContent>
       </Card>
     </div>
