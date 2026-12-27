@@ -169,10 +169,11 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
     setError(null)
 
     const detailedChanged =
-      enjoyment !== initialDetailed.enjoyment ||
-      impact !== initialDetailed.impact ||
-      recommend !== initialDetailed.recommend ||
-      watchAgain !== initialDetailed.watchAgain
+      hadDetailed &&
+      (enjoyment !== initialDetailed.enjoyment ||
+        impact !== initialDetailed.impact ||
+        recommend !== initialDetailed.recommend ||
+        watchAgain !== initialDetailed.watchAgain)
 
     const { error: updateError } = await supabase
       .from("ratings")
@@ -393,7 +394,7 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
     }
 
     // Cancel any pending detailed rating reminder only when a detailed rating is completed
-    const detailedComplete = detailedChanged || entry?.detailed_enjoyment != null
+    const detailedComplete = hadDetailed
     if (detailedComplete) {
       try {
         const { data: { user: currentUser } } = await supabase.auth.getUser()
@@ -493,19 +494,23 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
               </div>
             </div>
 
-            <Separator />
-            <h3 className="font-semibold">Detailed Rating</h3>
-            <DetailedRatingForm
-              enjoyment={enjoyment}
-              impact={impact}
-              recommend={recommend}
-              watchAgain={watchAgain}
-              onEnjoymentChange={setEnjoyment}
-              onImpactChange={setImpact}
-              onRecommendChange={setRecommend}
-              onWatchAgainChange={setWatchAgain}
-              gutRating={gutRating}
-            />
+            {hadDetailed && (
+              <>
+                <Separator />
+                <h3 className="font-semibold">Detailed Rating</h3>
+                <DetailedRatingForm
+                  enjoyment={enjoyment}
+                  impact={impact}
+                  recommend={recommend}
+                  watchAgain={watchAgain}
+                  onEnjoymentChange={setEnjoyment}
+                  onImpactChange={setImpact}
+                  onRecommendChange={setRecommend}
+                  onWatchAgainChange={setWatchAgain}
+                  gutRating={gutRating}
+                />
+              </>
+            )}
 
             {entry.media_type === "tv" && (
               <>
