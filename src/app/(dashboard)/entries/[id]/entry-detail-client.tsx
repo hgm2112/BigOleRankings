@@ -61,6 +61,7 @@ interface Entry {
   detailed_watch_again: number | null
   detailed_rated_at: string | null
   notes: string | null
+  notes_spoiler?: boolean
   weight: number
   tmdb_id: number
   status: string | null
@@ -147,6 +148,7 @@ export function EntryDetailClient({
   const diff = hasDetailed && entry.gut_rating !== null ? detailedTotal! - entry.gut_rating : null
 
   const [overview, setOverview] = useState<string | null>(null)
+  const [showSpoilerNotes, setShowSpoilerNotes] = useState(false)
   const [overviewLoading, setOverviewLoading] = useState(true)
   const [overviewError, setOverviewError] = useState(false)
   const [cast, setCast] = useState<{ id: number; name: string; character: string }[]>([])
@@ -701,8 +703,34 @@ export function EntryDetailClient({
         <>
           <Separator />
           <div>
-            <h2 className="font-semibold mb-1">Notes</h2>
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{entry.notes}</p>
+            <div className="flex items-center gap-2 mb-1">
+              <h2 className="font-semibold">Notes</h2>
+              {entry.notes_spoiler && isOwner && (
+                <span className="text-xs text-muted-foreground">(marked as spoiler)</span>
+              )}
+            </div>
+            {entry.notes_spoiler && !isOwner && !showSpoilerNotes ? (
+              <button
+                type="button"
+                onClick={() => setShowSpoilerNotes(true)}
+                className="text-sm font-medium text-amber-700 dark:text-amber-400 underline underline-offset-2 hover:no-underline"
+              >
+                SPOILERS: PRESS TO REVEAL
+              </button>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{entry.notes}</p>
+                {entry.notes_spoiler && !isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSpoilerNotes(false)}
+                    className="text-xs text-muted-foreground underline underline-offset-2 hover:no-underline"
+                  >
+                    Hide spoiler
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </>
       )}

@@ -7,11 +7,13 @@ import { Label } from "@/components/ui/label"
 interface GutRatingFormProps {
   gutRating: number
   notes: string
+  notesSpoiler?: boolean
   onGutRatingChange: (value: number) => void
   onNotesChange: (value: string) => void
+  onNotesSpoilerChange?: (value: boolean) => void
 }
 
-export function GutRatingForm({ gutRating, notes, onGutRatingChange, onNotesChange }: GutRatingFormProps) {
+export function GutRatingForm({ gutRating, notes, notesSpoiler = false, onGutRatingChange, onNotesChange, onNotesSpoilerChange }: GutRatingFormProps) {
   return (
     <div className="space-y-6">
       <div className="space-y-3">
@@ -39,6 +41,16 @@ export function GutRatingForm({ gutRating, notes, onGutRatingChange, onNotesChan
           onChange={(e) => onNotesChange(e.target.value)}
           rows={3}
         />
+        <label className="flex items-center gap-2 text-sm text-muted-foreground select-none">
+          <input
+            type="checkbox"
+            checked={notesSpoiler}
+            onChange={(e) => onNotesSpoilerChange?.(e.target.checked)}
+            disabled={!onNotesSpoilerChange}
+            className="h-4 w-4 rounded border-input"
+          />
+          Contains spoilers
+        </label>
       </div>
     </div>
   )

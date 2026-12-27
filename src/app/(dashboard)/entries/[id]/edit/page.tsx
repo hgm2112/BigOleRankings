@@ -41,6 +41,7 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
   const [gutRating, setGutRating] = useState(50)
   const [initialGutRating, setInitialGutRating] = useState<number | null>(null)
   const [notes, setNotes] = useState("")
+  const [notesSpoiler, setNotesSpoiler] = useState(false)
   const [weight, setWeight] = useState(0)
   const [enjoyment, setEnjoyment] = useState(30)
   const [impact, setImpact] = useState(10)
@@ -76,6 +77,7 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
       setGutRating(entry.gut_rating ?? 50)
       setInitialGutRating(entry.gut_rating ?? null)
       setNotes(entry.notes ?? "")
+      setNotesSpoiler(entry.notes_spoiler === true)
       setWeight(entry.weight ?? 0)
       setEnjoyment(entry.detailed_enjoyment ?? 30)
       setImpact(entry.detailed_impact ?? 10)
@@ -126,6 +128,7 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
       .update({
         gut_rating: gutRating,
         notes,
+        notes_spoiler: notesSpoiler,
         weight,
         updated_at: new Date().toISOString(),
         ...(detailedChanged
@@ -373,8 +376,10 @@ export default function EditEntryPage({ params }: { params: Promise<{ id: string
             <GutRatingForm
               gutRating={gutRating}
               notes={notes}
+              notesSpoiler={notesSpoiler}
               onGutRatingChange={setGutRating}
               onNotesChange={setNotes}
+              onNotesSpoilerChange={setNotesSpoiler}
             />
 
             <Separator />

@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 export const ENTRY_SELECT = `id, user_id, media_id,
   gut_rating, gut_rated_at,
   detailed_enjoyment, detailed_impact, detailed_recommend, detailed_watch_again, detailed_rated_at,
-  notes, weight, created_at, updated_at,
+  notes, notes_spoiler, weight, created_at, updated_at,
   media:media_id (id, tmdb_id, media_type, title, poster_path, year, genres,
     movies:movies (id, runtime),
     tv_shows:tv_shows (id, status, next_air_date, network, upcoming_season_number, upcoming_release_date, release_info_last_checked_at),
@@ -51,6 +51,7 @@ export interface FlatEntry {
   detailed_watch_again: number | null
   detailed_rated_at: string | null
   notes: string | null
+  notes_spoiler: boolean
   weight: number
   created_at: string
   updated_at: string
@@ -104,6 +105,7 @@ export function flattenEntry(row: any, dnfSeasonKeys?: Set<string>): FlatEntry {
     detailed_watch_again: row.detailed_watch_again,
     detailed_rated_at: row.detailed_rated_at,
     notes: row.notes,
+    notes_spoiler: row.notes_spoiler === true,
     weight: row.weight,
     created_at: row.created_at,
     updated_at: row.updated_at,
