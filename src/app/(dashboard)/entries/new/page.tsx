@@ -254,7 +254,7 @@ export default function NewEntryPage() {
       return
     }
 
-    router.push("/entries")
+    router.push(returnTo ?? "/entries")
     router.refresh()
   }
 

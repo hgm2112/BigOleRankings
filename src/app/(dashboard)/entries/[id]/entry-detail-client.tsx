@@ -13,7 +13,7 @@ import { useCustomization } from "@/components/customization-provider"
 import { PosterLightbox } from "@/components/poster-lightbox"
 import { formatDate } from "@/lib/format-date"
 import { usePosterTheme } from "@/hooks/use-poster-theme"
-import { Edit3, ArrowLeft, ClipboardList, ChevronDown, ChevronUp, Eye, Repeat, BookmarkPlus, BookmarkCheck, Minus, Plus } from "lucide-react"
+import { Edit3, ArrowLeft, ClipboardList, ChevronDown, ChevronUp, Eye, Repeat, BookmarkPlus, BookmarkCheck, Minus, Plus, UserRound } from "lucide-react"
 import { Film, Tv } from "lucide-react"
 
 type SeasonRewatchStat = { completed: number; additional: number }
@@ -379,11 +379,49 @@ export function EntryDetailClient({
       })
   }, [entry.tmdb_id, entry.media_type, entry.id, entry.media_id])
 
+  const ownerName = ownerProfile?.display_name || ownerProfile?.username || "this user"
+  const addRatingHref = `/entries/new?tmdb_id=${entry.tmdb_id}&media_type=${entry.media_type}&title=${encodeURIComponent(entry.title)}${entry.year != null ? `&year=${entry.year}` : ""}${entry.poster_path ? `&poster_path=${encodeURIComponent(entry.poster_path)}` : ""}&returnTo=${encodeURIComponent(`/entries/${entry.id}`)}`
+
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <Button variant="ghost" size="sm" asChild>
-        <Link href={backUrl ?? "/entries"}><ArrowLeft className="h-4 w-4 mr-1" />Back to entries</Link>
+        <Link href={backUrl ?? "/entries"}><ArrowLeft className="h-4 w-4 mr-1" />Back</Link>
       </Button>
+
+      {!isOwner ? (
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2 min-w-0 justify-center sm:justify-start">
+            <UserRound className="h-4 w-4 mt-0.5 text-amber-600 dark:text-amber-400 flex-shrink-0 hidden sm:block" />
+            <p className="text-sm text-center sm:text-left">
+              <span className="font-medium">
+                You&apos;re viewing {ownerProfile?.username ? (
+                  <Link href={`/users/${ownerProfile.username}`} className="underline hover:no-underline">{ownerName}</Link>
+                ) : ownerName}
+                <span className="hidden sm:inline">&apos;s entry.</span>
+              </span>{" "}
+              <span className="text-muted-foreground hidden sm:inline">This rating belongs to them, not you.</span>
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-2 flex-shrink-0">
+            {myComparisonEntry ? (
+              <Button size="sm" asChild>
+                <Link href={`/entries/${myComparisonEntry.id}`}>View your entry</Link>
+              </Button>
+            ) : (
+              <Button size="sm" asChild>
+                <Link href={addRatingHref}>Add your rating</Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="inline-flex">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border bg-primary/10 text-primary border-primary/20">
+            <UserRound className="h-3.5 w-3.5" />
+            Your entry
+          </span>
+        </div>
+      )}
 
       <div
         className={
@@ -438,9 +476,19 @@ export function EntryDetailClient({
               </div>
             )}
             {!isOwner && ownerProfile && (
-              <p className="text-sm text-muted-foreground mt-1">
-                Entry by <span className="font-medium">{ownerProfile.display_name || ownerProfile.username}</span>
+              <p className="text-sm mt-1">
+                <span className="text-muted-foreground">Entry by </span>
+                {ownerProfile.username ? (
+                  <Link href={`/users/${ownerProfile.username}`} className="font-semibold underline decoration-muted-foreground/40 hover:decoration-foreground">
+                    {ownerName}
+                  </Link>
+                ) : (
+                  <span className="font-semibold">{ownerName}</span>
+                )}
               </p>
+            )}
+            {isOwner && (
+              <p className="text-sm text-muted-foreground mt-1">This is your entry.</p>
             )}
           </div>
 
@@ -854,13 +902,18 @@ export function EntryDetailClient({
         </Card>
       )}
 
-      {!isOwner && (
+      {!isOwner && myComparisonEntry && (
         <Card>
           <CardContent className="pt-6">
-            <h2 className="font-semibold mb-3">Your Rating</h2>
+            <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
+              <h2 className="font-semibold">Your Rating</h2>
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/entries/${myComparisonEntry.id}`}>View your entry</Link>
+              </Button>
+            </div>
             {myComparisonEntry ? (
               <div className="space-y-3">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 flex-wrap">
                   <Link href={`/entries/${myComparisonEntry.id}`} className="hover:underline">
                     <span className="text-muted-foreground">You rated: </span>
                     <span className="font-medium">{myComparisonEntry.gut_rating ?? "—"}</span>
@@ -911,10 +964,7 @@ export function EntryDetailClient({
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                You haven't rated this yet.{" "}
-                <Link href={`/entries/new?tmdb_id=${entry.tmdb_id}&media_type=${entry.media_type}&title=${encodeURIComponent(entry.title)}${entry.year != null ? `&year=${entry.year}` : ""}${entry.poster_path ? `&poster_path=${encodeURIComponent(entry.poster_path)}` : ""}`} className="underline hover:text-foreground">
-                  Add your rating
-                </Link>
+                You haven&apos;t rated this yet. Use the button above to add your own rating.
               </p>
             )}
             {mySeasonRatings.length > 0 && (
