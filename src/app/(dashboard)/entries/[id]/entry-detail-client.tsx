@@ -212,55 +212,52 @@ export function EntryDetailClient({
     if (!isOwner) {
       if (total <= 0) return null
       return (
-        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={`${label}: ${total}`}>
-          <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
+        <span
+          className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border bg-muted/50 text-muted-foreground whitespace-nowrap"
+          title={`${label}: ${total}`}
+        >
+          <Repeat className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="tabular-nums">{total}</span>
         </span>
       )
     }
     if (total <= 0) {
       return (
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="h-6 px-1.5 text-xs text-muted-foreground"
+          className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border bg-muted/50 text-muted-foreground whitespace-nowrap hover:bg-muted disabled:opacity-50"
           onClick={() => adjustManualRewatch(seasonNumber, 1)}
           disabled={busy}
           aria-label={`Add ${label.toLowerCase()}`}
           title={`Add ${label.toLowerCase()}`}
         >
-          <Repeat className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
-          <Plus className="h-3 w-3" />
-        </Button>
+          <Repeat className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <Plus className="h-3 w-3 shrink-0" />
+        </button>
       )
     }
     return (
-      <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground" title={label}>
-        <Repeat className="h-3.5 w-3.5 mr-0.5" aria-hidden="true" />
-        <Button
+      <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border bg-muted/50 text-muted-foreground whitespace-nowrap" title={label}>
+        <Repeat className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <button
           type="button"
-          variant="ghost"
-          size="icon"
-          className="h-6 w-6"
+          className="inline-flex items-center justify-center rounded-sm hover:text-foreground disabled:opacity-50"
           onClick={() => adjustManualRewatch(seasonNumber, -1)}
           disabled={busy || total <= 0}
           aria-label={`Decrease ${label.toLowerCase()} count`}
         >
           <Minus className="h-3 w-3" />
-        </Button>
-        <span className="tabular-nums w-4 text-center">{total}</span>
-        <Button
+        </button>
+        <span className="tabular-nums min-w-3 text-center">{total}</span>
+        <button
           type="button"
-          variant="ghost"
-          size="icon"
-          className="h-6 w-6"
+          className="inline-flex items-center justify-center rounded-sm hover:text-foreground disabled:opacity-50"
           onClick={() => adjustManualRewatch(seasonNumber, 1)}
           disabled={busy}
           aria-label={`Increase ${label.toLowerCase()} count`}
         >
           <Plus className="h-3 w-3" />
-        </Button>
+        </button>
       </span>
     )
   }
@@ -478,12 +475,6 @@ export function EntryDetailClient({
             <p className="text-muted-foreground flex items-center gap-2">
               {entry.year} &middot; {prefs.media_badges ? <MediaTypeBadge type={entry.media_type} /> : entry.media_type === "tv" ? "TV Show" : "Movie"}
             </p>
-            {entry.media_type === "tv" && (isOwner || displayFullSeriesRewatchCount > 0) && (
-              <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="whitespace-nowrap">{seasons.length === 1 ? "Rewatched:" : "Show rewatches:"}</span>
-                {renderRewatchCounter(null, displayFullSeriesRewatchCount, seasons.length === 1 ? "Rewatched" : "Show rewatches")}
-              </div>
-            )}
             {!isOwner && ownerProfile && (
               <p className="text-sm mt-1">
                 <span className="text-muted-foreground">Entry by </span>
@@ -497,17 +488,22 @@ export function EntryDetailClient({
               </p>
             )}
             {isOwner && (
-              <p className="text-sm text-muted-foreground mt-1">This is your entry.</p>
+              <div className="mt-1 flex items-center gap-2">
+                <p className="text-sm text-muted-foreground">This is your entry.</p>
+                <Button variant="ghost" size="sm" className="h-auto px-1.5 py-0.5 text-sm text-muted-foreground sm:hidden" asChild>
+                  <Link href={`/entries/${entry.id}/edit`} aria-label="Edit entry">Edit<Edit3 className="h-3 w-3 ml-1 shrink-0" /></Link>
+                </Button>
+              </div>
             )}
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
             {isOwner && (
-              <Button variant="outline" size="sm" asChild>
+              <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
                 <Link href={`/entries/${entry.id}/edit`}><Edit3 className="h-4 w-4 mr-1" />Edit</Link>
               </Button>
             )}
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
               <span
                 className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border bg-muted/50 text-muted-foreground whitespace-nowrap"
                 title={`${viewerCount} ${viewerCount === 1 ? "user" : "users"} rated this`}
@@ -524,6 +520,12 @@ export function EntryDetailClient({
                 <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full whitespace-nowrap tabular-nums bg-[#3b0764] text-[#d8b4fe] ring-1 ring-inset ring-[#d8b4fe]/35">
                   Det {avgDetailedRating}
                 </span>
+              )}
+              {entry.media_type === "movie" && (isOwner || displayMovieRewatchCount > 0) && (
+                renderRewatchCounter(null, displayMovieRewatchCount, "Rewatched")
+              )}
+              {entry.media_type === "tv" && (isOwner || displayFullSeriesRewatchCount > 0) && (
+                renderRewatchCounter(null, displayFullSeriesRewatchCount, seasons.length === 1 ? "Rewatched" : "Show rewatches")
               )}
             </div>
             {isOwner && !hasDetailed && (
@@ -549,9 +551,6 @@ export function EntryDetailClient({
           <div>
             <div className="flex items-center gap-2 mb-2 flex-wrap">
               <h2 className="font-semibold">Gut Rating</h2>
-              {entry.media_type === "movie" && (isOwner || displayMovieRewatchCount > 0) && (
-                renderRewatchCounter(null, displayMovieRewatchCount, "Rewatches")
-              )}
             </div>
             <div className="flex items-center gap-2">
               <span className={`text-3xl font-bold ${prefs.score_chips ? scoreTextClass(entry.gut_rating, 100) : ""}`}>{entry.gut_rating ?? "—"}</span>
