@@ -265,11 +265,13 @@ function FeedRow({
   me: Me | null
   onToggleLike: (event: FeedEvent) => void
 }) {
-  const titleHref = event.entryId
-    ? `/entries/${event.entryId}`
-    : event.media?.tmdb_id != null && event.media?.media_type
-      ? `/title/${event.media.media_type}/${event.media.tmdb_id}`
-      : `/users/${event.user.username}`
+  const titleHref = event.viewerEntryId
+    ? `/entries/${event.viewerEntryId}`
+    : event.entryId
+      ? `/entries/${event.entryId}`
+      : event.media?.tmdb_id != null && event.media?.media_type
+        ? `/title/${event.media.media_type}/${event.media.tmdb_id}`
+        : `/users/${event.user.username}`
   const displayName = event.user.display_name || event.user.username
   const isOwn = !!me && me.username === event.user.username
   const { action, suffix } = eventVerbParts(event)
@@ -323,7 +325,9 @@ function FeedRow({
               <span className={cn("shrink-0 max-w-full truncate", mobileActionClass)}>{mobileAction}</span>
             )}
           </div>
-          <p className="text-sm font-semibold leading-snug line-clamp-2">{event.media.title}</p>
+          <Link href={titleHref} className="relative z-10 text-sm font-semibold leading-snug line-clamp-2 hover:underline">
+            {event.media.title}
+          </Link>
           <MobileEventMeta event={event} />
           <p className="text-xs text-muted-foreground" title={absoluteTime}>{relativeTime}</p>
         </div>

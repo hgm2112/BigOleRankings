@@ -29,7 +29,10 @@ export interface FeedEvent {
   at: string
   user: FeedUser
   media: FeedMedia
+  /** The event owner's rating entry for this media, if one exists. */
   entryId: string | null
+  /** The current viewer's rating entry for this media, if they have rated it. */
+  viewerEntryId: string | null
   gut_rating?: number
   detailed_total?: number
   season_number?: number
@@ -143,7 +146,7 @@ interface LikeRow {
   liker: unknown
 }
 
-type DraftEvent = Omit<FeedEvent, "like_count" | "liked_by_me" | "likers">
+type DraftEvent = Omit<FeedEvent, "like_count" | "liked_by_me" | "likers"> & { mediaId: string }
 
 const EVENT_SELECT = `id, user_id, media_id,
   gut_rating, gut_rated_at,
@@ -205,8 +208,9 @@ async function attachLikes(
 
   return page.map((event) => {
     const likes = byKey.get(event.key) ?? { liked: false, likers: [] }
+    const { mediaId: _mediaId, ...eventData } = event
     return {
-      ...event,
+      ...eventData,
       like_count: likes.likers.length,
       liked_by_me: likes.liked,
       likers: likes.likers,
@@ -337,7 +341,9 @@ export async function fetchSocialFeed(
       at: raw.gut_rated_at,
       user,
       media,
+      mediaId: raw.media_id,
       entryId: raw.id,
+      viewerEntryId: null,
       gut_rating: raw.gut_rating,
     })
   }
@@ -361,7 +367,9 @@ export async function fetchSocialFeed(
       at: raw.detailed_rated_at,
       user,
       media,
+      mediaId: raw.media_id,
       entryId: raw.id,
+      viewerEntryId: null,
       detailed_total:
         raw.detailed_enjoyment + raw.detailed_impact + raw.detailed_recommend + raw.detailed_watch_again,
     })
@@ -411,7 +419,9 @@ export async function fetchSocialFeed(
       at: raw.updated_at,
       user,
       media,
+      mediaId: raw.media_id,
       entryId: entryIdByKey.get(`${raw.user_id}:${raw.media_id}`) ?? null,
+      viewerEntryId: null,
       season_number: raw.season_number,
       season_rating: raw.rating ?? undefined,
       dnf: raw.dnf,
@@ -466,7 +476,9 @@ export async function fetchSocialFeed(
       at: raw.occurred_at,
       user,
       media,
+      mediaId: raw.media_id,
       entryId: entryIdByKey.get(`${raw.user_id}:${raw.media_id}`) ?? null,
+      viewerEntryId: null,
       season_number: raw.season_number ?? undefined,
       season_rating: sr?.rating ?? undefined,
       watch_event_type: raw.event_type,
@@ -485,7 +497,9 @@ export async function fetchSocialFeed(
       at: raw.recognized_at,
       user,
       media,
+      mediaId: raw.media_id,
       entryId: entryIdByKey.get(`${raw.user_id}:${raw.media_id}`) ?? null,
+      viewerEntryId: null,
       rewatch_number: raw.rewatch_number,
     })
   }
@@ -501,8 +515,27 @@ export async function fetchSocialFeed(
       at: raw.created_at,
       user,
       media,
+      mediaId: raw.media_id,
       entryId: entryIdByKey.get(`${raw.user_id}:${raw.media_id}`) ?? null,
+      viewerEntryId: null,
     })
+  }
+
+  const allMediaIds = [...new Set(events.map((e) => e.mediaId))]
+  if (allMediaIds.length > 0) {
+    const { data: viewerRatings } = await supabase
+      .from("ratings")
+      .select("id, media_id")
+      .eq("user_id", viewerId)
+      .in("media_id", allMediaIds)
+
+    const viewerEntryIdByMediaId = new Map<string, string>(
+      ((viewerRatings ?? []) as { id: string; media_id: string }[]).map((r) => [r.media_id, r.id])
+    )
+
+    for (const event of events) {
+      event.viewerEntryId = viewerEntryIdByMediaId.get(event.mediaId) ?? null
+    }
   }
 
   events.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
