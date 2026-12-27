@@ -390,44 +390,55 @@ export function EntryDetailClient({
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <Button variant="ghost" size="sm" asChild>
-        <Link href={backUrl ?? "/entries"}><ArrowLeft className="h-4 w-4 mr-1" />Back</Link>
-      </Button>
+      <div className="flex items-center justify-between gap-3">
+        <Button variant="ghost" size="sm" asChild className="shrink-0">
+          <Link href={backUrl ?? "/entries"}><ArrowLeft className="h-4 w-4 mr-1" />Back</Link>
+        </Button>
 
-      {!isOwner ? (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-2 min-w-0 justify-center sm:justify-start">
-            <UserRound className="h-4 w-4 mt-0.5 text-amber-600 dark:text-amber-400 flex-shrink-0 hidden sm:block" />
-            <p className="text-sm text-center sm:text-left">
-              <span className="font-medium">
-                You&apos;re viewing {ownerProfile?.username ? (
-                  <Link href={`/users/${ownerProfile.username}`} className="underline hover:no-underline">{ownerName}</Link>
-                ) : ownerName}
-                <span className="hidden sm:inline">&apos;s entry.</span>
-              </span>{" "}
-              <span className="text-muted-foreground hidden sm:inline">This rating belongs to them, not you.</span>
-            </p>
+        {!isOwner ? (
+          <>
+            <div className="sm:hidden shrink-0">
+              {myComparisonEntry ? (
+                <Button size="sm" asChild>
+                  <Link href={`/entries/${myComparisonEntry.id}`}>View your entry</Link>
+                </Button>
+              ) : (
+                <Button size="sm" asChild>
+                  <Link href={addRatingHref}>Add your rating</Link>
+                </Button>
+              )}
+            </div>
+            <div className="hidden sm:flex rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 items-center justify-between gap-3 flex-1 min-w-0">
+              <p className="text-sm font-medium min-w-0 inline-flex items-center gap-2">
+                <UserRound className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span className="truncate">
+                  You&apos;re viewing {ownerProfile?.username ? (
+                    <Link href={`/users/${ownerProfile.username}`} className="underline hover:no-underline">{ownerName}</Link>
+                  ) : ownerName}&apos;s entry.
+                </span>
+              </p>
+              <div className="flex items-center gap-2 shrink-0">
+                {myComparisonEntry ? (
+                  <Button size="sm" asChild>
+                    <Link href={`/entries/${myComparisonEntry.id}`}>View your entry</Link>
+                  </Button>
+                ) : (
+                  <Button size="sm" asChild>
+                    <Link href={addRatingHref}>Add your rating</Link>
+                  </Button>
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="inline-flex">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border bg-primary/10 text-primary border-primary/20">
+              <UserRound className="h-3.5 w-3.5" />
+              Your entry
+            </span>
           </div>
-          <div className="flex items-center justify-center gap-2 flex-shrink-0">
-            {myComparisonEntry ? (
-              <Button size="sm" asChild>
-                <Link href={`/entries/${myComparisonEntry.id}`}>View your entry</Link>
-              </Button>
-            ) : (
-              <Button size="sm" asChild>
-                <Link href={addRatingHref}>Add your rating</Link>
-              </Button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="inline-flex">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border bg-primary/10 text-primary border-primary/20">
-            <UserRound className="h-3.5 w-3.5" />
-            Your entry
-          </span>
-        </div>
-      )}
+        )}
+      </div>
 
       <div
         className={
