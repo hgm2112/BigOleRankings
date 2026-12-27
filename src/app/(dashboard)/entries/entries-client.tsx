@@ -30,6 +30,7 @@ interface SupabaseEntry {
   detailed_recommend: number | null
   detailed_watch_again: number | null
   notes: string | null
+  notes_spoiler?: boolean | null
   created_at: string
   status?: string | null
   media_id?: string
@@ -47,9 +48,10 @@ interface Props {
   showAddButton?: boolean
   readOnly?: boolean
   basePath?: string
+  viewerRatedMediaIds?: string[]
 }
 
-export function EntriesClient({ entries, userId, seasonRatings = [], initialSort, initialDir, title = "My Ratings", description = "It's mine, my own. My precious! ... ratings", showAddButton = true, readOnly = false, basePath = "/entries" }: Props) {
+export function EntriesClient({ entries, userId, seasonRatings = [], initialSort, initialDir, title = "My Ratings", description = "It's mine, my own. My precious! ... ratings", showAddButton = true, readOnly = false, basePath = "/entries", viewerRatedMediaIds = [] }: Props) {
   const router = useRouter()
   const supabase = createClient()
   const [currentEntries, setCurrentEntries] = useState(entries)
@@ -305,7 +307,7 @@ export function EntriesClient({ entries, userId, seasonRatings = [], initialSort
             </p>
           ) : (
             filtered.map((entry) => (
-              <EntryCard key={entry.id} entry={entry} onDelete={readOnly ? undefined : handleDelete} backQuery={backQuery} readOnly={readOnly} seasonRatings={seasonRatingsByMedia.get(entry.media_id ?? "") ?? []} />
+              <EntryCard key={entry.id} entry={entry} onDelete={readOnly ? undefined : handleDelete} backQuery={backQuery} readOnly={readOnly} seasonRatings={seasonRatingsByMedia.get(entry.media_id ?? "") ?? []} viewerRatedMediaIds={viewerRatedMediaIds} />
             ))
           )}
         </TabsContent>
@@ -318,7 +320,7 @@ export function EntriesClient({ entries, userId, seasonRatings = [], initialSort
             ) : null
           ) : (
             movies.map((entry) => (
-              <EntryCard key={entry.id} entry={entry} onDelete={readOnly ? undefined : handleDelete} backQuery={backQuery} readOnly={readOnly} seasonRatings={seasonRatingsByMedia.get(entry.media_id ?? "") ?? []} />
+              <EntryCard key={entry.id} entry={entry} onDelete={readOnly ? undefined : handleDelete} backQuery={backQuery} readOnly={readOnly} seasonRatings={seasonRatingsByMedia.get(entry.media_id ?? "") ?? []} viewerRatedMediaIds={viewerRatedMediaIds} />
             ))
           )}
         </TabsContent>
@@ -331,7 +333,7 @@ export function EntriesClient({ entries, userId, seasonRatings = [], initialSort
             ) : null
           ) : (
             tvShows.map((entry) => (
-              <EntryCard key={entry.id} entry={entry} onDelete={readOnly ? undefined : handleDelete} backQuery={backQuery} readOnly={readOnly} seasonRatings={seasonRatingsByMedia.get(entry.media_id ?? "") ?? []} />
+              <EntryCard key={entry.id} entry={entry} onDelete={readOnly ? undefined : handleDelete} backQuery={backQuery} readOnly={readOnly} seasonRatings={seasonRatingsByMedia.get(entry.media_id ?? "") ?? []} viewerRatedMediaIds={viewerRatedMediaIds} />
             ))
           )}
         </TabsContent>

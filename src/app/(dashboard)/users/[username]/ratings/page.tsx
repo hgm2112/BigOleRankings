@@ -29,6 +29,7 @@ export default async function UserRatingsPage({ params, searchParams }: { params
   const flatEntries = flattenEntries(entries)
 
   const tvMediaIds = [...new Set(flatEntries.filter((e) => e.media_type === "tv").map((e) => e.media_id))]
+  const mediaIds = [...new Set(flatEntries.map((e) => e.media_id).filter(Boolean))]
 
   let seasonRatings: {
     media_id: string
@@ -44,6 +45,16 @@ export default async function UserRatingsPage({ params, searchParams }: { params
       .eq("user_id", profile.id)
       .in("media_id", tvMediaIds)
     seasonRatings = rows ?? []
+  }
+
+  let viewerRatedMediaIds: string[] = []
+  if (mediaIds.length > 0 && user.id !== profile.id) {
+    const { data: viewerRatings } = await supabase
+      .from("ratings")
+      .select("media_id")
+      .eq("user_id", user.id)
+      .in("media_id", mediaIds)
+    viewerRatedMediaIds = ((viewerRatings ?? []) as Array<{ media_id: string }>).map((r) => r.media_id).filter(Boolean)
   }
 
   return (
@@ -62,6 +73,7 @@ export default async function UserRatingsPage({ params, searchParams }: { params
       showAddButton={false}
       readOnly
       basePath={`/users/${profile.username}/ratings`}
+      viewerRatedMediaIds={viewerRatedMediaIds}
     />
   )
 }

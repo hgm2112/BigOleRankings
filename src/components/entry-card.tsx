@@ -10,7 +10,7 @@ import { ScoreChip, scoreTextClass } from "@/components/score-chip"
 import { MediaTypeBadge } from "@/components/media-type-badge"
 import { useCustomization } from "@/components/customization-provider"
 import { PosterLightbox } from "@/components/poster-lightbox"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
 import { Film, Tv, Trash2, Edit3, StickyNote, ChevronDown, ChevronUp } from "lucide-react"
 import {
   Dialog,
@@ -25,6 +25,7 @@ import {
 
 interface Entry {
   id: string
+  media_id?: string
   title: string
   media_type: string
   poster_path: string | null
@@ -37,6 +38,7 @@ interface Entry {
   detailed_recommend: number | null
   detailed_watch_again: number | null
   notes: string | null
+  notes_spoiler?: boolean | null
   status?: string | null
   seasons?: { season_number: number; name: string | null; air_year: number | null; episode_count: number | null }[]
 }
@@ -54,10 +56,12 @@ interface EntryCardProps {
   backQuery?: string
   readOnly?: boolean
   seasonRatings?: SeasonRating[]
+  viewerRatedMediaIds?: string[]
 }
 
-export function EntryCard({ entry, onDelete, backQuery, readOnly = false, seasonRatings = [] }: EntryCardProps) {
+export function EntryCard({ entry, onDelete, backQuery, readOnly = false, seasonRatings = [], viewerRatedMediaIds = [] }: EntryCardProps) {
   const [seasonsOpen, setSeasonsOpen] = useState(false)
+  const [notesRevealed, setNotesRevealed] = useState(false)
   const { prefs } = useCustomization()
   const posterUrl = entry.poster_path
     ? `https://image.tmdb.org/t/p/w342${entry.poster_path}`
@@ -84,19 +88,41 @@ export function EntryCard({ entry, onDelete, backQuery, readOnly = false, season
     : null
   const showLastWatched = !!(entry.watched_on && (!ratedOnDay || entry.watched_on !== ratedOnDay))
 
+  const viewerHasSeen = !!(entry.media_id && viewerRatedMediaIds.includes(entry.media_id))
+  const spoilerCovered = !!(entry.notes_spoiler && readOnly && !viewerHasSeen)
+
   const noteButton = entry.notes ? (
-    <TooltipProvider delayDuration={150}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button type="button" className="text-muted-foreground hover:text-foreground" aria-label="View note">
-            <StickyNote className="h-3.5 w-3.5" />
+    <Popover onOpenChange={(open) => { if (!open) setNotesRevealed(false) }}>
+      <PopoverTrigger asChild>
+        <button type="button" className="text-muted-foreground hover:text-foreground" aria-label="View note">
+          <StickyNote className="h-3.5 w-3.5" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72 max-w-[calc(100vw-2rem)]" align="start">
+        {spoilerCovered && !notesRevealed ? (
+          <button
+            type="button"
+            className="w-full rounded-md border border-dashed p-3 text-left text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
+            onClick={() => setNotesRevealed(true)}
+          >
+            SPOILERS: PRESS TO REVEAL
           </button>
-        </TooltipTrigger>
-        <TooltipContent className="max-w-xs whitespace-pre-wrap break-words">
-          {entry.notes}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+        ) : (
+          <div className="space-y-2">
+            {spoilerCovered && notesRevealed && (
+              <button
+                type="button"
+                className="text-xs text-muted-foreground hover:text-foreground underline"
+                onClick={() => setNotesRevealed(false)}
+              >
+                Hide spoiler
+              </button>
+            )}
+            <p className="text-sm whitespace-pre-wrap break-words">{entry.notes}</p>
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
   ) : null
 
   const seasonsLabeledButton = hasSeasons ? (

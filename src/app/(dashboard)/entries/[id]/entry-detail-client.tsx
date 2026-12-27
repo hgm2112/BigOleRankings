@@ -752,10 +752,10 @@ export function EntryDetailClient({
             <div className="flex items-center gap-2 mb-1">
               <h2 className="font-semibold">Notes</h2>
               {entry.notes_spoiler && isOwner && (
-                <span className="text-xs text-muted-foreground">(marked as spoiler)</span>
+                <span className="text-xs text-muted-foreground">(spoiler — hidden from people who haven&apos;t rated this)</span>
               )}
             </div>
-            {entry.notes_spoiler && !isOwner && !showSpoilerNotes ? (
+            {entry.notes_spoiler && !isOwner && !myComparisonEntry && !showSpoilerNotes ? (
               <button
                 type="button"
                 onClick={() => setShowSpoilerNotes(true)}
@@ -766,7 +766,7 @@ export function EntryDetailClient({
             ) : (
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground whitespace-pre-wrap">{entry.notes}</p>
-                {entry.notes_spoiler && !isOwner && (
+                {entry.notes_spoiler && !isOwner && !myComparisonEntry && (
                   <button
                     type="button"
                     onClick={() => setShowSpoilerNotes(false)}
