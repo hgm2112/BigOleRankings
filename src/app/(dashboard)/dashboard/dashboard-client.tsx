@@ -628,13 +628,13 @@ export function DashboardClient({ entries, profile, pinnedUsers = [], pinnedEntr
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {sections.map((section) => (
                 <Card key={section.label}>
-                  <CardHeader className="py-3">
+                  <CardHeader className="py-3 pl-3 pr-2 sm:px-6">
                     <CardTitle className="text-sm flex items-center justify-center gap-1 text-center sm:justify-start sm:text-left">
                       {section.type === "worst" ? <TrendingDown className="h-4 w-4 text-destructive" /> : <TrendingUp className="h-4 w-4 text-green-600" />}
                       {section.label}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="pl-3 pr-2 pb-3 sm:px-6 sm:pb-6 pt-0">
                     <RankingList
                       title=""
                       entries={computeRankings(section.entries, section.useDetailed, section.ascending)}
@@ -658,13 +658,13 @@ export function DashboardClient({ entries, profile, pinnedUsers = [], pinnedEntr
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {sectionsDetailed.map((section) => (
                 <Card key={section.label}>
-                  <CardHeader className="py-3">
+                  <CardHeader className="py-3 pl-3 pr-2 sm:px-6">
                     <CardTitle className="text-sm flex items-center justify-center gap-1 text-center sm:justify-start sm:text-left">
                       {section.type === "worst" ? <TrendingDown className="h-4 w-4 text-destructive" /> : <TrendingUp className="h-4 w-4 text-green-600" />}
                       {section.label}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="pl-3 pr-2 pb-3 sm:px-6 sm:pb-6 pt-0">
                     <RankingList
                       title=""
                       entries={computeRankings(section.entries, section.useDetailed, section.ascending)}

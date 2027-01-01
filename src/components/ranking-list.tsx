@@ -32,15 +32,15 @@ export function RankingList({ title, entries, type = "best" }: RankingListProps)
   if (entries.length === 0) {
     return (
       <div className="space-y-2">
-        <h3 className="font-semibold text-sm">{title}</h3>
+        {title ? <h3 className="font-semibold text-sm">{title}</h3> : null}
         <p className="text-sm text-muted-foreground">No entries yet.</p>
       </div>
     )
   }
 
   return (
-    <div className="space-y-2">
-      <h3 className="font-semibold text-sm">{title}</h3>
+    <div className={title ? "space-y-2" : ""}>
+      {title ? <h3 className="font-semibold text-sm">{title}</h3> : null}
       <div className="space-y-1">
         {entries.map((entry, index) => {
           const posterUrl = entry.poster_path
@@ -50,9 +50,9 @@ export function RankingList({ title, entries, type = "best" }: RankingListProps)
           return (
             <div
               key={entry.id}
-              className="flex items-center gap-2 p-1.5 rounded-md hover:bg-accent transition-colors"
+              className="flex items-center gap-2 pl-0 pr-0 sm:px-1.5 py-1.5 rounded-md hover:bg-accent transition-colors"
             >
-              <span className={`text-sm font-bold w-5 text-right ${type === "worst" ? "text-destructive" : "text-green-600"}`}>
+              <span className={`text-sm font-bold w-4 sm:w-5 text-right shrink-0 mr-1 sm:mr-0 ${type === "worst" ? "text-destructive" : "text-green-600"}`}>
                 {index + 1}
               </span>
               {posterUrl ? (
