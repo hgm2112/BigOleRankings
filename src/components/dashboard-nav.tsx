@@ -43,17 +43,17 @@ export function DashboardNav({ user, profile }: { user: SupabaseUser; profile: P
   const initials = displayName.charAt(0).toUpperCase()
 
   const navLinks = [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/watching", label: "Watching", icon: PlayCircle },
-    { href: "/watchlist", label: "Watchlist", icon: Bookmark },
-    { href: "/upcoming", label: "Upcoming Releases", icon: CalendarDays },
-    { href: "/entries", label: "My Ratings", icon: ListVideo },
-    { href: "/entries/new", label: "Add Rating", icon: Plus },
-    { href: "/stats", label: "Stats", icon: BarChart3 },
-    { href: "/compare", label: "Compare", icon: Users },
-    { href: "/social", label: "Social", icon: UserPlus },
+    { href: "/dashboard", label: "Home", mobileLabel: "Home", icon: LayoutDashboard },
+    { href: "/watching", label: "Watching", mobileLabel: "Watching", icon: PlayCircle },
+    { href: "/watchlist", label: "Watchlist", mobileLabel: "Watchlist", icon: Bookmark },
+    { href: "/upcoming", label: "Upcoming Releases", mobileLabel: "Upcoming", icon: CalendarDays },
+    { href: "/entries", label: "My Ratings", mobileLabel: "Ratings", icon: ListVideo },
+    { href: "/entries/new", label: "Add Rating", mobileLabel: "Add", icon: Plus },
+    { href: "/stats", label: "Stats", mobileLabel: "Stats", icon: BarChart3 },
+    { href: "/compare", label: "Compare", mobileLabel: "Compare", icon: Users },
+    { href: "/social", label: "Social", mobileLabel: "Social", icon: UserPlus },
   ]
-  const mobileNavLinks = navLinks.filter((link) => link.href !== "/compare")
+  const mobileNavLinks = navLinks.filter((link) => !["/compare", "/watchlist", "/upcoming", "/stats"].includes(link.href))
 
   return (
     <header className="border-b">
@@ -115,6 +115,12 @@ export function DashboardNav({ user, profile }: { user: SupabaseUser; profile: P
                   <Link href="/settings" onClick={() => setMenuOpen(false)}><Settings className="h-4 w-4 mr-2" />Settings</Link>
                 </Button>
                 <Button variant="ghost" size="sm" className="justify-start md:hidden" asChild>
+                  <Link href="/watchlist" onClick={() => setMenuOpen(false)}><Bookmark className="h-4 w-4 mr-2" />Watchlist</Link>
+                </Button>
+                <Button variant="ghost" size="sm" className="justify-start md:hidden" asChild>
+                  <Link href="/upcoming" onClick={() => setMenuOpen(false)}><CalendarDays className="h-4 w-4 mr-2" />Upcoming Releases</Link>
+                </Button>
+                <Button variant="ghost" size="sm" className="justify-start md:hidden" asChild>
                   <Link href="/stats" onClick={() => setMenuOpen(false)}><BarChart3 className="h-4 w-4 mr-2" />Stats</Link>
                 </Button>
                 <Button variant="ghost" size="sm" className="justify-start md:hidden" asChild>
@@ -130,7 +136,7 @@ export function DashboardNav({ user, profile }: { user: SupabaseUser; profile: P
         </div>
       </div>
 
-      <nav className="md:hidden flex items-center justify-center gap-0 px-2 pb-2 overflow-x-auto">
+      <nav className="md:hidden flex items-center justify-between gap-1 px-2 pb-2">
         {mobileNavLinks.map((link) => {
           const Icon = link.href === "/social" ? Activity : link.icon
           const isActive =
@@ -146,13 +152,13 @@ export function DashboardNav({ user, profile }: { user: SupabaseUser; profile: P
               variant={isActive ? "secondary" : "ghost"}
               size="sm"
               asChild
-              className={`flex-shrink-0 ${isActive ? "px-3" : "px-2"}`}
+              className="flex-1 min-w-0 h-auto py-1.5 px-1"
               aria-label={link.label}
               title={link.label}
             >
-              <Link href={link.href} className="flex items-center gap-1.5">
+              <Link href={link.href} className="flex flex-col items-center gap-1">
                 <Icon className="h-4 w-4" />
-                {isActive && <span className="text-xs font-medium">{link.label}</span>}
+                <span className={`text-[10px] leading-none ${isActive ? "font-semibold" : "font-medium text-muted-foreground"}`}>{link.mobileLabel}</span>
               </Link>
             </Button>
           )
