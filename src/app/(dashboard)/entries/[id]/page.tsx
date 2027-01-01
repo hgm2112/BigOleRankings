@@ -233,6 +233,16 @@ export default async function EntryDetailPage({ params, searchParams }: { params
     .order("watched_on", { ascending: false })
   const watchedDates = Array.from(new Set(((watchDateRows ?? []) as Array<{ watched_on: string }>).map((r) => r.watched_on).filter(Boolean)))
 
+  const { data: theaterTicketRows } = entry.media_type === "movie"
+    ? await supabase
+        .from("rating_theater_tickets")
+        .select("id, slot, image_path")
+        .eq("user_id", entry.user_id)
+        .eq("media_id", entry.media_id)
+        .order("slot", { ascending: true })
+    : { data: [] as { id: string; slot: number; image_path: string }[] }
+  const theaterTickets = (theaterTicketRows ?? []) as { id: string; slot: number; image_path: string }[]
+
   return (
     <EntryDetailClient
       entry={entry}
@@ -255,6 +265,7 @@ export default async function EntryDetailPage({ params, searchParams }: { params
       ratingHistory={ratingHistory}
       watchlistState={watchlistState}
       watchedDates={watchedDates}
+      theaterTickets={theaterTickets}
     />
   )
 }

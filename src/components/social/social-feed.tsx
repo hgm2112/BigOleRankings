@@ -12,7 +12,7 @@ import { PosterLightbox } from "@/components/poster-lightbox"
 import { createClient } from "@/lib/supabase/client"
 import { FeedEvent, FEED_DEFAULT_LIMIT } from "@/lib/social-feed"
 import { cn } from "@/lib/utils"
-import { Activity, Film, Heart, Loader2, Tv } from "lucide-react"
+import { Activity, Film, Heart, Loader2, Ticket, Tv, X } from "lucide-react"
 
 interface SocialFeedProps {
   initialEvents: FeedEvent[]
@@ -265,6 +265,7 @@ function FeedRow({
   me: Me | null
   onToggleLike: (event: FeedEvent) => void
 }) {
+  const [ticketOpen, setTicketOpen] = useState(false)
   const titleHref = event.entryId
     ? `/entries/${event.entryId}`
     : event.media?.tmdb_id != null && event.media?.media_type
@@ -278,6 +279,11 @@ function FeedRow({
   const mobileActionClass = eventActionClass(event, true)
   const relativeTime = formatRelativeTime(event.at)
   const absoluteTime = new Date(event.at).toLocaleString()
+  const theaterCount = event.media.media_type === "movie" ? (event.theater_visit_count ?? 0) : 0
+  const ticketUrl = event.theater_ticket_path && process.env.NEXT_PUBLIC_SUPABASE_URL
+    ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/ticket-stubs/${event.theater_ticket_path}`
+    : null
+  const ticketExtra = Math.max(0, (event.theater_ticket_count ?? 0) - 1)
 
   const poster = event.media.poster_path ? (
     <Image
@@ -327,6 +333,21 @@ function FeedRow({
             {event.media.title}
           </Link>
           <MobileEventMeta event={event} />
+          {theaterCount > 0 && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                <Ticket className="h-3.5 w-3.5" />
+                <span className="tabular-nums">{theaterCount}x in theaters</span>
+              </span>
+              {ticketUrl && (
+                <button type="button" className="relative z-10 h-10 w-14 overflow-hidden rounded border bg-muted" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setTicketOpen(true); }} aria-label="View ticket stub">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={ticketUrl} alt="Ticket stub" className="h-full w-full object-cover" />
+                  {ticketExtra > 0 && <span className="absolute bottom-0 right-0 bg-black/70 text-white text-[10px] px-1 rounded-tl">+{ticketExtra}</span>}
+                </button>
+              )}
+            </div>
+          )}
           <p className="text-xs text-muted-foreground" title={absoluteTime}>{relativeTime}</p>
         </div>
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 h-24">
@@ -445,6 +466,19 @@ function FeedRow({
               {event.media.title}
             </Link>
             <EventScore event={event} />
+            {theaterCount > 0 && (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400" title={`Saw in theaters ${theaterCount} time${theaterCount === 1 ? "" : "s"}`}>
+                <Ticket className="h-3.5 w-3.5" />
+                <span className="tabular-nums">{theaterCount}x</span>
+              </span>
+            )}
+            {ticketUrl && (
+              <button type="button" className="relative z-10 h-8 w-12 overflow-hidden rounded border bg-muted shrink-0" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setTicketOpen(true); }} aria-label="View ticket stub" title="View ticket stub">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={ticketUrl} alt="Ticket stub" className="h-full w-full object-cover" />
+                {ticketExtra > 0 && <span className="absolute bottom-0 right-0 bg-black/70 text-white text-[9px] px-0.5 rounded-tl">+{ticketExtra}</span>}
+              </button>
+            )}
           </div>
           <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
             {event.media.media_type === "tv" ? (
@@ -551,6 +585,13 @@ function FeedRow({
           )}
         </div>
       </div>
+      {ticketOpen && ticketUrl && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setTicketOpen(false)} role="dialog" aria-modal="true">
+          <button type="button" className="absolute right-4 top-4 rounded-full bg-black/60 p-2 text-white hover:bg-black/80" onClick={(e) => { e.stopPropagation(); setTicketOpen(false); }} aria-label="Close"><X className="h-6 w-6" /></button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={ticketUrl} alt="Ticket stub" className="max-h-[85vh] max-w-full object-contain rounded" onClick={(e) => e.stopPropagation()} />
+        </div>
+      )}
     </div>
   )
 }

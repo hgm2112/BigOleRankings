@@ -11,9 +11,10 @@ import { ScoreChip, scoreTextClass } from "@/components/score-chip"
 import { MediaTypeBadge } from "@/components/media-type-badge"
 import { useCustomization } from "@/components/customization-provider"
 import { PosterLightbox } from "@/components/poster-lightbox"
+import { TheaterVisitsDialog, ticketPublicUrl, type TheaterTicket } from "@/components/theater-visits-dialog"
 import { formatDate } from "@/lib/format-date"
 import { usePosterTheme } from "@/hooks/use-poster-theme"
-import { Edit3, ArrowLeft, ClipboardList, ChevronDown, ChevronUp, Eye, Repeat, BookmarkPlus, BookmarkCheck, Minus, Plus, UserRound, ExternalLink } from "lucide-react"
+import { Edit3, ArrowLeft, ClipboardList, ChevronDown, ChevronUp, Eye, Repeat, BookmarkPlus, BookmarkCheck, Minus, Plus, UserRound, ExternalLink, Ticket, X } from "lucide-react"
 import { Film, Tv } from "lucide-react"
 
 type SeasonRewatchStat = { completed: number; additional: number }
@@ -66,6 +67,7 @@ interface Entry {
   weight: number
   tmdb_id: number
   status: string | null
+  theater_visit_count?: number
 }
 
 interface Season {
@@ -116,6 +118,7 @@ export function EntryDetailClient({
   ratingHistory = [],
   watchlistState,
   watchedDates = [],
+  theaterTickets = [],
 }: {
   entry: Entry
   ownerProfile: { username: string; display_name: string | null } | null
@@ -137,6 +140,7 @@ export function EntryDetailClient({
   ratingHistory?: RatingHistoryRow[]
   watchlistState?: WatchlistState
   watchedDates?: string[]
+  theaterTickets?: TheaterTicket[]
 }) {
   const { prefs } = useCustomization()
   const posterUrl = entry.poster_path
@@ -169,6 +173,16 @@ export function EntryDetailClient({
   const [manualWhole, setManualWhole] = useState(manualRewatchWhole)
   const [manualBySeason, setManualBySeason] = useState<Record<number, number>>(manualRewatchBySeason)
   const [rewatchBusyKey, setRewatchBusyKey] = useState<string | null>(null)
+  const [theaterVisitCount, setTheaterVisitCount] = useState(entry.theater_visit_count ?? 0)
+  const [theaterTicketsState, setTheaterTicketsState] = useState<TheaterTicket[]>(theaterTickets)
+  const [ticketLightbox, setTicketLightbox] = useState<string | null>(null)
+  const [theaterOpen, setTheaterOpen] = useState(false)
+  const [theaterDialogOpen, setTheaterDialogOpen] = useState(false)
+
+  useEffect(() => {
+    setTheaterVisitCount(entry.theater_visit_count ?? 0)
+    setTheaterTicketsState(theaterTickets)
+  }, [entry.id, entry.theater_visit_count, theaterTickets])
 
   useEffect(() => {
     setWlState(watchlistState ?? null)
@@ -185,7 +199,9 @@ export function EntryDetailClient({
     setManualBySeason(manualRewatchBySeason)
   }
 
-  const baseMovieRewatchCount = Math.max(0, movieRewatchCount - manualRewatchWhole)
+  const serverTheaterRewatches = Math.max(0, (entry.theater_visit_count ?? 0) - 1)
+  const localTheaterRewatches = Math.max(0, theaterVisitCount - 1)
+  const baseMovieRewatchCount = Math.max(0, movieRewatchCount - manualRewatchWhole - serverTheaterRewatches) + localTheaterRewatches
   const baseFullSeriesRewatchCount = Math.max(0, fullSeriesRewatchCount - manualRewatchWhole)
   const displayMovieRewatchCount = baseMovieRewatchCount + manualWhole
   const displayFullSeriesRewatchCount = baseFullSeriesRewatchCount + manualWhole
@@ -604,6 +620,90 @@ export function EntryDetailClient({
             )}
           </div>
           {wlError && <p className="text-sm text-destructive">{wlError}</p>}
+
+          {entry.media_type === "movie" && (
+            <div className="space-y-2">
+              {theaterVisitCount > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between gap-2 text-left"
+                    onClick={() => setTheaterOpen((v) => !v)}
+                    aria-expanded={theaterOpen}
+                  >
+                    <span className="font-semibold inline-flex items-center gap-2">
+                      <Ticket className="h-4 w-4" />
+                      Theater Visits <span className="text-muted-foreground font-normal tabular-nums">({theaterVisitCount}x)</span>
+                    </span>
+                    {theaterOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                  </button>
+                  {theaterOpen && (
+                    <div className="space-y-2 pl-6">
+                      {theaterTicketsState.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {theaterTicketsState.map((t) => (
+                            <button
+                              key={t.id}
+                              type="button"
+                              className="relative h-20 w-28 overflow-hidden rounded-md border bg-muted hover:opacity-90"
+                              onClick={() => setTicketLightbox(ticketPublicUrl(t.image_path))}
+                              aria-label={`View ticket ${t.slot}`}
+                              title={`View ticket ${t.slot}`}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={ticketPublicUrl(t.image_path)} alt={`Ticket stub ${t.slot}`} className="h-full w-full object-cover" />
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">No ticket stubs uploaded.</p>
+                      )}
+                      {isOwner && (
+                        <button type="button" className="text-xs text-muted-foreground underline hover:text-foreground" onClick={() => setTheaterDialogOpen(true)}>
+                          Edit theater visits
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                isOwner ? (
+                  <button type="button" className="text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline inline-flex items-center gap-1.5" onClick={() => setTheaterDialogOpen(true)}>
+                    <Ticket className="h-3.5 w-3.5" />
+                    + Add theater visit
+                  </button>
+                ) : null
+              )}
+
+              {isOwner && (
+                <TheaterVisitsDialog
+                  mediaId={entry.media_id}
+                  mediaTitle={entry.title}
+                  isOwner={isOwner}
+                  mediaType={entry.media_type}
+                  initialCount={theaterVisitCount}
+                  initialTickets={theaterTicketsState}
+                  onSaved={(count, tickets) => {
+                    setTheaterVisitCount(count)
+                    setTheaterTicketsState(tickets)
+                    if (count > 0) setTheaterOpen(true)
+                  }}
+                  open={theaterDialogOpen}
+                  onOpenChange={setTheaterDialogOpen}
+                  hideTrigger
+                />
+              )}
+            </div>
+          )}
+          {ticketLightbox && (
+            <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setTicketLightbox(null)} role="dialog" aria-modal="true">
+              <button type="button" className="absolute right-4 top-4 rounded-full bg-black/60 p-2 text-white hover:bg-black/80" onClick={() => setTicketLightbox(null)} aria-label="Close">
+                <X className="h-6 w-6" />
+              </button>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={ticketLightbox} alt="Ticket stub" className="max-h-[85vh] max-w-full object-contain rounded" onClick={(e) => e.stopPropagation()} />
+            </div>
+          )}
 
           <Separator />
 

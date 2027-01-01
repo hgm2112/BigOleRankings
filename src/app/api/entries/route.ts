@@ -98,6 +98,10 @@ export async function POST(request: NextRequest) {
     ? body.watched_on
     : null
 
+  const theaterVisitCount = typeof body.theater_visit_count === "number" && body.theater_visit_count >= 0 && Number.isInteger(body.theater_visit_count)
+    ? body.theater_visit_count
+    : 0
+
   const { error } = await supabase.from("ratings").insert({
     user_id: user.id,
     media_id: mediaId,
@@ -107,6 +111,7 @@ export async function POST(request: NextRequest) {
     weight: body.weight ?? 0,
     notes: body.notes || "",
     notes_spoiler: body.notes_spoiler === true,
+    theater_visit_count: body.media_type === "movie" ? theaterVisitCount : 0,
   })
 
   if (error) {
@@ -227,5 +232,5 @@ export async function POST(request: NextRequest) {
     console.error("Failed to remove from watchlist after rating", e)
   }
 
-  return Response.json({ success: true })
+  return Response.json({ success: true, media_id: mediaId })
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Slider } from "@/components/ui/slider"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
@@ -17,6 +17,7 @@ interface GutRatingFormProps {
   onNotesChange: (value: string) => void
   onNotesSpoilerChange?: (value: boolean) => void
   onWatchedOnChange?: (value: string) => void
+  middleSection?: ReactNode
 }
 
 function formatWatchedDate(value: string): string {
@@ -26,7 +27,7 @@ function formatWatchedDate(value: string): string {
   return `${months[m - 1]} ${d}, ${y}`
 }
 
-export function GutRatingForm({ gutRating, notes, notesSpoiler = false, watchedOn, onGutRatingChange, onNotesChange, onNotesSpoilerChange, onWatchedOnChange }: GutRatingFormProps) {
+export function GutRatingForm({ gutRating, notes, notesSpoiler = false, watchedOn, onGutRatingChange, onNotesChange, onNotesSpoilerChange, onWatchedOnChange, middleSection }: GutRatingFormProps) {
   const [editingWatchedOn, setEditingWatchedOn] = useState(false)
 
   return (
@@ -80,6 +81,8 @@ export function GutRatingForm({ gutRating, notes, notesSpoiler = false, watchedO
           )}
         </div>
       )}
+
+      {middleSection}
 
       <div className="space-y-2">
         <Label htmlFor="notes">Notes (optional)</Label>

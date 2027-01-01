@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { TMDSearch } from "@/components/tmdb-search"
@@ -9,7 +9,10 @@ import { SeasonRatingsEditor, type SeasonRatingValue } from "@/components/season
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { ArrowLeft } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import { ArrowLeft, Minus, Plus, Ticket, Upload, X } from "lucide-react"
 import Link from "next/link"
 
 interface TMDBResult {
@@ -57,6 +60,9 @@ export default function NewEntryPage() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
   })
   const [seasonRatings, setSeasonRatings] = useState<SeasonRatingValue[]>([])
+  const [theaterVisitCount, setTheaterVisitCount] = useState(0)
+  const [theaterFiles, setTheaterFiles] = useState<Record<number, File | undefined>>({})
+  const theaterFileRefs = useRef<Record<number, HTMLInputElement | null>>({})
 
   const tmdbIdParam = searchParams.get("tmdb_id")
   const mediaTypeParam = searchParams.get("media_type")
@@ -177,6 +183,8 @@ export default function NewEntryPage() {
     setAlreadyRated(null)
     setSelected({ ...item, runtime: null })
     setSeasonRatings([])
+    setTheaterVisitCount(0)
+    setTheaterFiles({})
 
     const selectedKey = `${item.tmdb_id}:${item.media_type}`
     try {
@@ -247,6 +255,8 @@ export default function NewEntryPage() {
     setLoading(true)
     setError(null)
 
+    const effectiveTheaterCount = selected?.media_type === "movie" ? theaterVisitCount : 0
+
     const res = await fetch("/api/entries", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -268,6 +278,7 @@ export default function NewEntryPage() {
         network: selected!.network ?? null,
         seasons: selected!.seasons ?? null,
         season_ratings: seasonRatings,
+        theater_visit_count: effectiveTheaterCount,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       }),
     })
@@ -278,6 +289,33 @@ export default function NewEntryPage() {
       setError(json.error || "Failed to save entry")
       setLoading(false)
       return
+    }
+
+    // Upload any theater ticket stubs (movie only). Rating was already saved.
+    if (effectiveTheaterCount > 0 && json.media_id) {
+      const filesToUpload = Array.from({ length: effectiveTheaterCount }, (_, i) => ({ slot: i + 1, file: theaterFiles[i + 1] })).filter((x) => x.file) as { slot: number; file: File }[]
+      if (filesToUpload.length > 0) {
+        const supabase = createClient()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) {
+          for (const { slot, file } of filesToUpload) {
+            const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg"
+            const path = `${user.id}/${json.media_id}/slot-${slot}-${Date.now()}.${ext}`
+            const { error: upErr } = await supabase.storage.from("ticket-stubs").upload(path, file, { upsert: false, contentType: file.type, cacheControl: "3600" })
+            if (upErr) {
+              setError(`Rating saved, but a ticket photo failed to upload: ${upErr.message}`)
+              setLoading(false)
+              return
+            }
+            const { error: insErr } = await supabase.from("rating_theater_tickets").insert({ user_id: user.id, media_id: json.media_id, slot, image_path: path })
+            if (insErr) {
+              setError(`Rating saved, but a ticket photo failed to save: ${insErr.message}`)
+              setLoading(false)
+              return
+            }
+          }
+        }
+      }
     }
 
     router.push(returnTo ?? "/entries")
@@ -322,6 +360,116 @@ export default function NewEntryPage() {
   }
 
   if (selected) {
+    const theaterSection = selected.media_type === "movie" ? (
+      <div className="space-y-3 rounded-md border p-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <Label className="text-sm font-medium inline-flex items-center gap-2"><Ticket className="h-4 w-4" /> Saw in theaters (optional)</Label>
+          </div>
+          <Switch
+            checked={theaterVisitCount > 0}
+            onCheckedChange={(checked) => {
+              if (checked) {
+                setTheaterVisitCount((c) => (c > 0 ? c : 1))
+              } else {
+                setTheaterVisitCount(0)
+                setTheaterFiles({})
+              }
+            }}
+            aria-label="Saw in theaters"
+          />
+        </div>
+
+        {theaterVisitCount > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <Label className="text-sm min-w-24">Times in theaters</Label>
+              <div className="inline-flex items-center gap-2">
+                <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => setTheaterVisitCount((c) => Math.max(1, c - 1))} disabled={loading || theaterVisitCount <= 1}>
+                  <Minus className="h-4 w-4" />
+                </Button>
+                <Input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={theaterVisitCount}
+                  onChange={(e) => {
+                    const n = Math.max(1, Math.min(20, Math.floor(Number(e.target.value || 1))))
+                    setTheaterVisitCount(n)
+                    setTheaterFiles((prev) => {
+                      const next: Record<number, File | undefined> = {}
+                      for (const [k, v] of Object.entries(prev)) { const slot = Number(k); if (slot <= n) next[slot] = v }
+                      return next
+                    })
+                  }}
+                  className="w-20 h-8 text-center tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  disabled={loading}
+                />
+                <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => setTheaterVisitCount((c) => Math.min(20, c + 1))} disabled={loading || theaterVisitCount >= 20}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm">Ticket stubs (optional)</Label>
+              <p className="text-xs text-muted-foreground">Add 1 ticket photo per visit. Public on your profile/feed.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {Array.from({ length: theaterVisitCount }, (_, i) => i + 1).map((slot) => {
+                  const file = theaterFiles[slot]
+                  const preview = file ? URL.createObjectURL(file) : null
+                  return (
+                    <div key={slot} className="rounded-lg border p-2 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium">Ticket {slot}</span>
+                        {file && (
+                          <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground" onClick={() => { setTheaterFiles((prev) => { const next = { ...prev }; delete next[slot]; return next }); const inp = theaterFileRefs.current[slot]; if (inp) inp.value = "" }} disabled={loading} aria-label={`Remove ticket ${slot}`}>
+                            <X className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                      {preview ? (
+                        <div className="relative aspect-[4/3] w-full overflow-hidden rounded bg-muted">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={preview} alt={`Ticket ${slot}`} className="h-full w-full object-cover" />
+                        </div>
+                      ) : (
+                        <div className="aspect-[4/3] w-full rounded bg-muted/60 border border-dashed flex items-center justify-center text-muted-foreground">
+                          <Ticket className="h-6 w-6" />
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2">
+                        <input
+                          ref={(el) => { theaterFileRefs.current[slot] = el }}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0]
+                            if (!f) return
+                            if (!f.type.startsWith("image/") || f.size > 8 * 1024 * 1024) {
+                              setError("Ticket photo must be an image under 8 MB.")
+                              return
+                            }
+                            setError(null)
+                            setTheaterFiles((prev) => ({ ...prev, [slot]: f }))
+                          }}
+                        />
+                        <Button type="button" variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={() => theaterFileRefs.current[slot]?.click()} disabled={loading}>
+                          <Upload className="h-3.5 w-3.5" />
+                          {file ? "Replace" : "Add photo"}
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    ) : null
+
     return (
       <div className="max-w-lg mx-auto space-y-6">
         {returnTo ? (
@@ -329,7 +477,7 @@ export default function NewEntryPage() {
             <Link href={returnTo}><ArrowLeft className="h-4 w-4 mr-1" />Back</Link>
           </Button>
         ) : (
-          <Button variant="ghost" size="sm" onClick={() => { setSelected(null); setSeasonRatings([]) }}>
+          <Button variant="ghost" size="sm" onClick={() => { setSelected(null); setSeasonRatings([]); setTheaterVisitCount(0); setTheaterFiles({}) }}>
             <ArrowLeft className="h-4 w-4 mr-1" />Back to search
           </Button>
         )}
@@ -354,6 +502,7 @@ export default function NewEntryPage() {
                 onNotesChange={setNotes}
                 onNotesSpoilerChange={setNotesSpoiler}
                 onWatchedOnChange={setWatchedOn}
+                middleSection={theaterSection}
               />
               <div className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
                 Trust your gut. Or don&apos;t... but here is where you can decide what quick rating you would give this show or movie. This is a way to express your overall impression of an entry. Try not to be rash... but trust your intuition. Hint: there is always the detailed rating. Come back in about a week and break it down by enjoyment, impact, recommend, and watch again.

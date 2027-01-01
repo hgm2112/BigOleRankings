@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/status-badge"
 import { ScoreChip } from "@/components/score-chip"
 import { PosterLightbox } from "@/components/poster-lightbox"
 import { useCustomization } from "@/components/customization-provider"
-import { Film, Tv } from "lucide-react"
+import { Film, Tv, Ticket } from "lucide-react"
 
 interface RankedEntry {
   id: string
@@ -17,6 +17,7 @@ interface RankedEntry {
   score: number
   gut_rating: number | null
   status?: string | null
+  theater_visit_count?: number | null
 }
 
 interface RankingListProps {
@@ -66,6 +67,12 @@ export function RankingList({ title, entries, type = "best" }: RankingListProps)
               <Link href={`/entries/${entry.id}`} className="flex items-center gap-2 flex-1 min-w-0">
                 <span className="text-sm truncate flex-1">{entry.title}</span>
                 <StatusBadge status={entry.status ?? null} mediaType={entry.media_type} />
+                {entry.media_type === "movie" && (entry.theater_visit_count ?? 0) > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400 border-amber-500/30 bg-amber-500/10 whitespace-nowrap" title={`Saw in theaters ${entry.theater_visit_count} time${entry.theater_visit_count === 1 ? "" : "s"}`}>
+                    <Ticket className="h-3 w-3" />
+                    <span className="tabular-nums">{entry.theater_visit_count}x</span>
+                  </span>
+                )}
                 {prefs.score_chips ? (
                   <ScoreChip value={entry.score} />
                 ) : (

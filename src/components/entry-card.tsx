@@ -11,7 +11,7 @@ import { MediaTypeBadge } from "@/components/media-type-badge"
 import { useCustomization } from "@/components/customization-provider"
 import { PosterLightbox } from "@/components/poster-lightbox"
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
-import { Film, Tv, Trash2, Edit3, StickyNote, ChevronDown, ChevronUp } from "lucide-react"
+import { Film, Tv, Trash2, Edit3, StickyNote, ChevronDown, ChevronUp, Ticket } from "lucide-react"
 import {
   Dialog,
   DialogClose,
@@ -40,6 +40,7 @@ interface Entry {
   notes: string | null
   notes_spoiler?: boolean | null
   status?: string | null
+  theater_visit_count?: number | null
   seasons?: { season_number: number; name: string | null; air_year: number | null; episode_count: number | null }[]
 }
 
@@ -224,12 +225,18 @@ export function EntryCard({ entry, onDelete, backQuery, readOnly = false, season
                 </Link>
                 <StatusBadge status={entry.status ?? null} mediaType={entry.media_type} />
               </div>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
                 <span>{entry.year}</span>
                 {prefs.media_badges ? (
                   <MediaTypeBadge type={entry.media_type} />
                 ) : (
                   <span>{entry.media_type === "tv" ? "TV Show" : "Movie"}</span>
+                )}
+                {entry.media_type === "movie" && (entry.theater_visit_count ?? 0) > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400 border-amber-500/30 bg-amber-500/10 whitespace-nowrap" title={`Saw in theaters ${entry.theater_visit_count} time${entry.theater_visit_count === 1 ? "" : "s"}`}>
+                    <Ticket className="h-3 w-3" />
+                    <span className="tabular-nums">{entry.theater_visit_count}x</span>
+                  </span>
                 )}
                 {entry.notes && (
                   <div className="hidden md:flex">{noteButton}</div>

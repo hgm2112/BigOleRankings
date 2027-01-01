@@ -40,6 +40,9 @@ export interface FeedEvent {
   dnf?: boolean
   watch_event_type?: "started" | "finished" | "stopped" | "dnf"
   rewatch_number?: number
+  theater_visit_count?: number
+  theater_ticket_path?: string | null
+  theater_ticket_count?: number
   like_count: number
   liked_by_me: boolean
   likers: FeedLiker[]
@@ -70,6 +73,7 @@ interface RatingEventRow {
   detailed_recommend: number | null
   detailed_watch_again: number | null
   detailed_rated_at: string | null
+  theater_visit_count: number | null
   media: {
     title: string
     media_type: string
@@ -151,6 +155,7 @@ type DraftEvent = Omit<FeedEvent, "like_count" | "liked_by_me" | "likers"> & { m
 const EVENT_SELECT = `id, user_id, media_id,
   gut_rating, gut_rated_at,
   detailed_enjoyment, detailed_impact, detailed_recommend, detailed_watch_again, detailed_rated_at,
+  theater_visit_count,
   media:media_id (title, media_type, year, poster_path, tmdb_id)`
 
 const SEASON_SELECT = `user_id, media_id, season_number, rating, dnf, updated_at,
@@ -345,6 +350,7 @@ export async function fetchSocialFeed(
       entryId: raw.id,
       viewerEntryId: null,
       gut_rating: raw.gut_rating,
+      theater_visit_count: media.media_type === "movie" ? (raw.theater_visit_count ?? 0) : 0,
     })
   }
 
@@ -372,6 +378,7 @@ export async function fetchSocialFeed(
       viewerEntryId: null,
       detailed_total:
         raw.detailed_enjoyment + raw.detailed_impact + raw.detailed_recommend + raw.detailed_watch_again,
+      theater_visit_count: media.media_type === "movie" ? (raw.theater_visit_count ?? 0) : 0,
     })
   }
 
@@ -535,6 +542,33 @@ export async function fetchSocialFeed(
 
     for (const event of events) {
       event.viewerEntryId = viewerEntryIdByMediaId.get(event.mediaId) ?? null
+    }
+  }
+
+  const theaterEvents = events.filter(
+    (e) => (e.type === "gut" || e.type === "detailed") && (e.theater_visit_count ?? 0) > 0 && e.media.media_type === "movie"
+  )
+  if (theaterEvents.length > 0) {
+    const userIds = [...new Set(theaterEvents.map((e) => e.user.id))]
+    const mediaIds = [...new Set(theaterEvents.map((e) => e.mediaId))]
+    const { data: ticketRows } = await supabase
+      .from("rating_theater_tickets")
+      .select("user_id, media_id, image_path, slot")
+      .in("user_id", userIds)
+      .in("media_id", mediaIds)
+      .order("slot", { ascending: true })
+
+    const firstByPair = new Map<string, string>()
+    const countByPair = new Map<string, number>()
+    for (const t of (ticketRows ?? []) as { user_id: string; media_id: string; image_path: string; slot: number }[]) {
+      const k = `${t.user_id}::${t.media_id}`
+      countByPair.set(k, (countByPair.get(k) ?? 0) + 1)
+      if (!firstByPair.has(k)) firstByPair.set(k, t.image_path)
+    }
+    for (const e of theaterEvents) {
+      const k = `${e.user.id}::${e.mediaId}`
+      e.theater_ticket_path = firstByPair.get(k) ?? null
+      e.theater_ticket_count = countByPair.get(k) ?? 0
     }
   }
 

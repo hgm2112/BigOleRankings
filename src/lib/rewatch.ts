@@ -93,7 +93,7 @@ export async function fetchMovieRewatchCount(
   userId: string,
   mediaId: string
 ): Promise<number> {
-  const [{ count, error }, manual] = await Promise.all([
+  const [{ count, error }, manual, { data: ratingRow }] = await Promise.all([
     supabase
       .from("watch_periods")
       .select("id", { count: "exact", head: true })
@@ -103,10 +103,17 @@ export async function fetchMovieRewatchCount(
       .eq("status", "finished")
       .not("ended_at", "is", null),
     fetchManualRewatchCounts(supabase, userId, mediaId),
+    supabase
+      .from("ratings")
+      .select("theater_visit_count")
+      .eq("user_id", userId)
+      .eq("media_id", mediaId)
+      .maybeSingle(),
   ])
 
-  if (error) return manual.whole
-  return Math.max(0, (count ?? 0) - 1) + manual.whole
+  const theaterRewatches = Math.max(0, ((ratingRow?.theater_visit_count as number | null) ?? 0) - 1)
+  const periodRewatches = error ? 0 : Math.max(0, (count ?? 0) - 1)
+  return periodRewatches + manual.whole + theaterRewatches
 }
 
 export async function fetchTvWatchStats(
