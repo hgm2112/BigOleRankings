@@ -428,8 +428,64 @@ export function EntryDetailClient({
   const pastWatchedDates = allWatchedDates.slice(1)
   const showLastWatched = !!(lastWatchedDate && ((!ratedOnDay || lastWatchedDate !== ratedOnDay) || pastWatchedDates.length > 0))
 
+  const theaterSectionContent = entry.media_type === "movie" ? (
+    <div className="space-y-2">
+      {theaterVisitCount > 0 ? (
+        <>
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-2 text-left"
+            onClick={() => setTheaterOpen((v) => !v)}
+            aria-expanded={theaterOpen}
+          >
+            <span className="font-semibold inline-flex items-center gap-2">
+              <Ticket className="h-4 w-4" />
+              Theater Visits <span className="text-muted-foreground font-normal tabular-nums">({theaterVisitCount}x)</span>
+            </span>
+            {theaterOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+          </button>
+          {theaterOpen && (
+            <div className="space-y-2 pl-6">
+              {theaterTicketsState.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {theaterTicketsState.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className="relative h-20 w-28 overflow-hidden rounded-md border bg-muted hover:opacity-90"
+                      onClick={() => setTicketLightbox(ticketPublicUrl(t.image_path))}
+                      aria-label={`View ticket ${t.slot}`}
+                      title={`View ticket ${t.slot}`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={ticketPublicUrl(t.image_path)} alt={`Ticket stub ${t.slot}`} className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No ticket stubs uploaded.</p>
+              )}
+              {isOwner && (
+                <button type="button" className="text-xs text-muted-foreground underline hover:text-foreground" onClick={() => setTheaterDialogOpen(true)}>
+                  Edit theater visits
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      ) : (
+        isOwner ? (
+          <button type="button" className="text-sm text-muted-foreground/60 hover:text-muted-foreground underline-offset-4 hover:underline inline-flex items-center gap-1.5" onClick={() => setTheaterDialogOpen(true)}>
+            <Ticket className="h-3.5 w-3.5" />
+            + Add theater visit
+          </button>
+        ) : null
+      )}
+    </div>
+  ) : null
+
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="max-w-2xl mx-auto space-y-3">
       <div className="flex items-center justify-between gap-3">
         <Button variant="ghost" size="sm" asChild className="shrink-0">
           <Link href={backUrl ?? "/entries"}><ArrowLeft className="h-4 w-4 mr-1" />Back</Link>
@@ -498,9 +554,10 @@ export function EntryDetailClient({
       >
         {palette && <div className="h-2" style={{ backgroundColor: palette.accent }} />}
         <div className={`flex gap-6 flex-col sm:flex-row${palette ? " p-4" : ""}`}>
+          <div className="flex-shrink-0 mx-auto sm:mx-0 sm:w-[290px] space-y-3">
           {posterUrl ? (
-          <PosterLightbox posterPath={entry.poster_path} alt={entry.title} className="block rounded-lg overflow-hidden flex-shrink-0 mx-auto sm:mx-0">
-            <div className="relative w-40 h-60 sm:w-[290px] sm:h-auto sm:self-stretch sm:min-h-[435px] bg-muted">
+          <PosterLightbox posterPath={entry.poster_path} alt={entry.title} className="block rounded-lg overflow-hidden">
+            <div className="relative w-40 h-60 sm:w-[290px] sm:h-auto sm:min-h-[435px] bg-muted">
               <Image
                 src={posterUrl}
                 alt={entry.title}
@@ -512,10 +569,12 @@ export function EntryDetailClient({
             </div>
           </PosterLightbox>
         ) : (
-          <div className="w-40 h-60 sm:w-[290px] sm:h-auto sm:self-stretch sm:min-h-[435px] rounded-lg bg-muted flex items-center justify-center flex-shrink-0 mx-auto sm:mx-0">
+          <div className="w-40 h-60 sm:w-[290px] sm:h-auto sm:min-h-[435px] rounded-lg bg-muted flex items-center justify-center">
             {entry.media_type === "tv" ? <Tv className="h-10 w-10 text-muted-foreground" /> : <Film className="h-10 w-10 text-muted-foreground" />}
           </div>
         )}
+          {theaterSectionContent && <div className="hidden sm:block">{theaterSectionContent}</div>}
+          </div>
 
         <div className="flex-1 space-y-4">
           <div>
@@ -621,79 +680,28 @@ export function EntryDetailClient({
           </div>
           {wlError && <p className="text-sm text-destructive">{wlError}</p>}
 
-          {entry.media_type === "movie" && (
-            <div className="space-y-2">
-              {theaterVisitCount > 0 ? (
-                <>
-                  <button
-                    type="button"
-                    className="flex w-full items-center justify-between gap-2 text-left"
-                    onClick={() => setTheaterOpen((v) => !v)}
-                    aria-expanded={theaterOpen}
-                  >
-                    <span className="font-semibold inline-flex items-center gap-2">
-                      <Ticket className="h-4 w-4" />
-                      Theater Visits <span className="text-muted-foreground font-normal tabular-nums">({theaterVisitCount}x)</span>
-                    </span>
-                    {theaterOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-                  </button>
-                  {theaterOpen && (
-                    <div className="space-y-2 pl-6">
-                      {theaterTicketsState.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {theaterTicketsState.map((t) => (
-                            <button
-                              key={t.id}
-                              type="button"
-                              className="relative h-20 w-28 overflow-hidden rounded-md border bg-muted hover:opacity-90"
-                              onClick={() => setTicketLightbox(ticketPublicUrl(t.image_path))}
-                              aria-label={`View ticket ${t.slot}`}
-                              title={`View ticket ${t.slot}`}
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={ticketPublicUrl(t.image_path)} alt={`Ticket stub ${t.slot}`} className="h-full w-full object-cover" />
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">No ticket stubs uploaded.</p>
-                      )}
-                      {isOwner && (
-                        <button type="button" className="text-xs text-muted-foreground underline hover:text-foreground" onClick={() => setTheaterDialogOpen(true)}>
-                          Edit theater visits
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </>
-              ) : (
-                isOwner ? (
-                  <button type="button" className="text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline inline-flex items-center gap-1.5" onClick={() => setTheaterDialogOpen(true)}>
-                    <Ticket className="h-3.5 w-3.5" />
-                    + Add theater visit
-                  </button>
-                ) : null
-              )}
-
-              {isOwner && (
-                <TheaterVisitsDialog
-                  mediaId={entry.media_id}
-                  mediaTitle={entry.title}
-                  isOwner={isOwner}
-                  mediaType={entry.media_type}
-                  initialCount={theaterVisitCount}
-                  initialTickets={theaterTicketsState}
-                  onSaved={(count, tickets) => {
-                    setTheaterVisitCount(count)
-                    setTheaterTicketsState(tickets)
-                    if (count > 0) setTheaterOpen(true)
-                  }}
-                  open={theaterDialogOpen}
-                  onOpenChange={setTheaterDialogOpen}
-                  hideTrigger
-                />
-              )}
+          {theaterSectionContent && (
+            <div className="sm:hidden">
+              {theaterSectionContent}
             </div>
+          )}
+          {isOwner && entry.media_type === "movie" && (
+            <TheaterVisitsDialog
+              mediaId={entry.media_id}
+              mediaTitle={entry.title}
+              isOwner={isOwner}
+              mediaType={entry.media_type}
+              initialCount={theaterVisitCount}
+              initialTickets={theaterTicketsState}
+              onSaved={(count, tickets) => {
+                setTheaterVisitCount(count)
+                setTheaterTicketsState(tickets)
+                if (count > 0) setTheaterOpen(true)
+              }}
+              open={theaterDialogOpen}
+              onOpenChange={setTheaterDialogOpen}
+              hideTrigger
+            />
           )}
           {ticketLightbox && (
             <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setTicketLightbox(null)} role="dialog" aria-modal="true">
