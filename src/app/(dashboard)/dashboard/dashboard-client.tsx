@@ -179,26 +179,37 @@ function PinnedLastRated({ pinnedUser, pinnedEntry, myComparisonEntry }: {
           </div>
 
           {pinnedEntry.detailed_enjoyment != null && (
-            <div className="border-t border-border/50 pt-1.5 space-y-0.5">
-              <div className="flex gap-x-1 items-baseline text-sm flex-wrap">
-                <span className="font-medium text-foreground shrink-0 w-24">{pinnedName}:</span>
-                {prefs.score_chips ? <ScoreChip value={pinTotal} /> : <span className="font-medium tabular-nums shrink-0 mr-2">{pinTotal}</span>}
-                <span className="text-xs text-muted-foreground tabular-nums shrink-0">E {pinnedEntry.detailed_enjoyment}/60</span>
-                <span className="text-xs text-muted-foreground tabular-nums shrink-0">I {pinnedEntry.detailed_impact ?? 0}/20</span>
-                <span className="text-xs text-muted-foreground tabular-nums shrink-0">R {pinnedEntry.detailed_recommend ?? 0}/10</span>
-                <span className="text-xs text-muted-foreground tabular-nums shrink-0">W {pinnedEntry.detailed_watch_again ?? 0}/10</span>
-              </div>
-              {hasMyDetailed && (
-                <div className="flex gap-x-1 items-baseline text-sm flex-wrap">
-                  <span className="text-muted-foreground shrink-0 w-24">Your rating:</span>
-                  {prefs.score_chips ? <ScoreChip value={myTotal} /> : <span className="font-medium tabular-nums shrink-0 mr-2">{myTotal}</span>}
-                  <span className="text-xs text-muted-foreground tabular-nums shrink-0">E {myComparisonEntry.detailed_enjoyment}/60</span>
-                  <span className="text-xs text-muted-foreground tabular-nums shrink-0">I {myComparisonEntry.detailed_impact ?? 0}/20</span>
-                  <span className="text-xs text-muted-foreground tabular-nums shrink-0">R {myComparisonEntry.detailed_recommend ?? 0}/10</span>
-                  <span className="text-xs text-muted-foreground tabular-nums shrink-0">W {myComparisonEntry.detailed_watch_again ?? 0}/10</span>
-                  <span className={`font-medium tabular-nums shrink-0 ${diff > 0 ? "text-green-600" : diff < 0 ? "text-destructive" : ""}`}>
-                    {diff > 0 ? "+" : ""}{diff}
-                  </span>
+            <div className={`border-t border-border/50 pt-1.5 ${hasMyDetailed ? "grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2 gap-y-0.5 items-baseline" : ""}`}>
+              {hasMyDetailed ? (
+                <>
+                  <span className="font-medium text-foreground text-sm">{pinnedName}:</span>
+                  <div className="flex gap-x-1 items-baseline text-sm flex-wrap min-w-0">
+                    {prefs.score_chips ? <ScoreChip value={pinTotal} /> : <span className="font-medium tabular-nums shrink-0 mr-2">{pinTotal}</span>}
+                    <span className="text-xs text-muted-foreground tabular-nums shrink-0">E {pinnedEntry.detailed_enjoyment}/60</span>
+                    <span className="text-xs text-muted-foreground tabular-nums shrink-0">I {pinnedEntry.detailed_impact ?? 0}/20</span>
+                    <span className="text-xs text-muted-foreground tabular-nums shrink-0">R {pinnedEntry.detailed_recommend ?? 0}/10</span>
+                    <span className="text-xs text-muted-foreground tabular-nums shrink-0">W {pinnedEntry.detailed_watch_again ?? 0}/10</span>
+                  </div>
+                  <span className="text-muted-foreground text-sm">Your rating:</span>
+                  <div className="flex gap-x-1 items-baseline text-sm flex-wrap min-w-0">
+                    {prefs.score_chips ? <ScoreChip value={myTotal} /> : <span className="font-medium tabular-nums shrink-0 mr-2">{myTotal}</span>}
+                    <span className="text-xs text-muted-foreground tabular-nums shrink-0">E {myComparisonEntry.detailed_enjoyment}/60</span>
+                    <span className="text-xs text-muted-foreground tabular-nums shrink-0">I {myComparisonEntry.detailed_impact ?? 0}/20</span>
+                    <span className="text-xs text-muted-foreground tabular-nums shrink-0">R {myComparisonEntry.detailed_recommend ?? 0}/10</span>
+                    <span className="text-xs text-muted-foreground tabular-nums shrink-0">W {myComparisonEntry.detailed_watch_again ?? 0}/10</span>
+                    <span className={`font-medium tabular-nums shrink-0 ${diff > 0 ? "text-green-600" : diff < 0 ? "text-destructive" : ""}`}>
+                      {diff > 0 ? "+" : ""}{diff}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex gap-x-1.5 items-baseline text-sm flex-wrap">
+                  <span className="font-medium text-foreground shrink-0">{pinnedName}:</span>
+                  {prefs.score_chips ? <ScoreChip value={pinTotal} /> : <span className="font-medium tabular-nums shrink-0 mr-2">{pinTotal}</span>}
+                  <span className="text-xs text-muted-foreground tabular-nums shrink-0">E {pinnedEntry.detailed_enjoyment}/60</span>
+                  <span className="text-xs text-muted-foreground tabular-nums shrink-0">I {pinnedEntry.detailed_impact ?? 0}/20</span>
+                  <span className="text-xs text-muted-foreground tabular-nums shrink-0">R {pinnedEntry.detailed_recommend ?? 0}/10</span>
+                  <span className="text-xs text-muted-foreground tabular-nums shrink-0">W {pinnedEntry.detailed_watch_again ?? 0}/10</span>
                 </div>
               )}
             </div>
