@@ -341,30 +341,32 @@ function PinnedCurrentlyWatching({ items, username }: { items: PinnedWatchItem[]
           </span>
         </div>
         <p className="text-xs text-muted-foreground">Started {formatDate(w.started_at)}</p>
-        <div className="flex items-center justify-between gap-2">
-          {username ? (
-            <Link
-              href={`/users/${encodeURIComponent(username)}/watching`}
-              className="text-xs text-muted-foreground hover:text-foreground hover:underline"
-            >
-              View All
-            </Link>
-          ) : (
-            <span />
-          )}
-          {showToggle && rest.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              aria-expanded={expanded}
-              aria-label={expanded ? "Show less currently watching" : `Show ${rest.length} more currently watching`}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-              <span>{expanded ? "Show less" : `Show ${rest.length} more`}</span>
-            </button>
-          )}
-        </div>
+        {(showToggle && (username || rest.length > 0)) && (
+          <div className="flex items-center justify-between gap-2">
+            {username ? (
+              <Link
+                href={`/users/${encodeURIComponent(username)}/watching`}
+                className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+              >
+                View All
+              </Link>
+            ) : (
+              <span />
+            )}
+            {rest.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                aria-expanded={expanded}
+                aria-label={expanded ? "Show less currently watching" : `Show ${rest.length} more currently watching`}
+                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                <span>{expanded ? "Show less" : `Show ${rest.length} more`}</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )
