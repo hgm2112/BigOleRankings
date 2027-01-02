@@ -67,6 +67,7 @@ interface DashboardClientProps {
   fullRankingsHref?: string
   countdownRelease?: CountdownRelease | null
   countdownAlreadyWatching?: boolean
+  entryBackPath?: string
 }
 
 function computeRankings(entries: Entry[], useDetailed: boolean, ascending: boolean) {
@@ -88,10 +89,11 @@ function computeRankings(entries: Entry[], useDetailed: boolean, ascending: bool
     .slice(0, 10)
 }
 
-function PinnedLastRated({ pinnedUser, pinnedEntry, myComparisonEntry }: {
+function PinnedLastRated({ pinnedUser, pinnedEntry, myComparisonEntry, entryBackPath }: {
   pinnedUser: { username: string | null; display_name: string | null }
   pinnedEntry: Entry | null
   myComparisonEntry: Entry | null
+  entryBackPath?: string
 }) {
   const { prefs } = useCustomization()
   if (!pinnedEntry) {
@@ -109,6 +111,7 @@ function PinnedLastRated({ pinnedUser, pinnedEntry, myComparisonEntry }: {
       ? myComparisonEntry.gut_rating - pinnedEntry.gut_rating
       : null
   const pinnedName = pinnedUser.display_name || pinnedUser.username
+  const entryHref = entryBackPath ? `/entries/${pinnedEntry.id}?back=${encodeURIComponent(entryBackPath)}` : `/entries/${pinnedEntry.id}`
 
   const poster = pinnedEntry.poster_path ? (
     <PosterLightbox posterPath={pinnedEntry.poster_path} alt={pinnedEntry.title} className="block rounded overflow-hidden flex-shrink-0">
@@ -135,7 +138,7 @@ function PinnedLastRated({ pinnedUser, pinnedEntry, myComparisonEntry }: {
         {poster}
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex items-center gap-2">
-            <Link href={`/entries/${pinnedEntry.id}`} className="font-semibold hover:underline line-clamp-1">
+            <Link href={entryHref} className="font-semibold hover:underline line-clamp-1">
               {pinnedEntry.title}
             </Link>
             <StatusBadge status={pinnedEntry.status ?? null} mediaType={pinnedEntry.media_type} />
@@ -222,7 +225,7 @@ function PinnedLastRated({ pinnedUser, pinnedEntry, myComparisonEntry }: {
           {poster}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <Link href={`/entries/${pinnedEntry.id}`} className="font-semibold hover:underline line-clamp-1">
+              <Link href={entryHref} className="font-semibold hover:underline line-clamp-1">
                 {pinnedEntry.title}
               </Link>
               <StatusBadge status={pinnedEntry.status ?? null} mediaType={pinnedEntry.media_type} />
@@ -385,12 +388,13 @@ function toTime(value: string | null | undefined): number {
   return Number.isNaN(t) ? 0 : t
 }
 
-function PinnedFriendCard({ pinnedUser, pinnedEntry, myComparisonEntry, watchingItems, idx }: {
+function PinnedFriendCard({ pinnedUser, pinnedEntry, myComparisonEntry, watchingItems, idx, entryBackPath }: {
   pinnedUser: { username: string | null; display_name: string | null }
   pinnedEntry: Entry | null
   myComparisonEntry: Entry | null
   watchingItems: PinnedWatchItem[]
   idx: number
+  entryBackPath?: string
 }) {
   const ratedAt = pinnedEntry
     ? Math.max(
@@ -429,7 +433,7 @@ function PinnedFriendCard({ pinnedUser, pinnedEntry, myComparisonEntry, watching
             <PinnedCurrentlyWatching items={watchingItems} username={pinnedUser.username} />
           </TabsContent>
           <TabsContent value="last_rated" className="mt-3">
-            <PinnedLastRated pinnedUser={pinnedUser} pinnedEntry={pinnedEntry} myComparisonEntry={myComparisonEntry} />
+            <PinnedLastRated pinnedUser={pinnedUser} pinnedEntry={pinnedEntry} myComparisonEntry={myComparisonEntry} entryBackPath={entryBackPath} />
           </TabsContent>
         </Tabs>
       </CardContent>
@@ -437,7 +441,7 @@ function PinnedFriendCard({ pinnedUser, pinnedEntry, myComparisonEntry, watching
   )
 }
 
-export function DashboardClient({ entries, profile, pinnedUsers = [], pinnedEntries = [], myComparisonEntries = [], pinnedWatching = [], pendingDetailedEntries = [], headerTitle, headerDescription, showPinSection = true, fullRankingsHref, countdownRelease, countdownAlreadyWatching = false }: DashboardClientProps) {
+export function DashboardClient({ entries, profile, pinnedUsers = [], pinnedEntries = [], myComparisonEntries = [], pinnedWatching = [], pendingDetailedEntries = [], headerTitle, headerDescription, showPinSection = true, fullRankingsHref, countdownRelease, countdownAlreadyWatching = false, entryBackPath }: DashboardClientProps) {
   const { prefs } = useCustomization()
   const displayName = profile?.display_name || profile?.username || "User"
 
@@ -574,6 +578,7 @@ export function DashboardClient({ entries, profile, pinnedUsers = [], pinnedEntr
                 myComparisonEntry={myComparisonEntries[idx] ?? null}
                 watchingItems={pinnedWatching[idx] ?? []}
                 idx={idx}
+                entryBackPath={entryBackPath}
               />
             ))}
           </div>
@@ -652,6 +657,7 @@ export function DashboardClient({ entries, profile, pinnedUsers = [], pinnedEntr
                       title=""
                       entries={computeRankings(section.entries, section.useDetailed, section.ascending)}
                       type={section.type}
+                      backPath={entryBackPath}
                     />
                   </CardContent>
                 </Card>
@@ -682,6 +688,7 @@ export function DashboardClient({ entries, profile, pinnedUsers = [], pinnedEntr
                       title=""
                       entries={computeRankings(section.entries, section.useDetailed, section.ascending)}
                       type={section.type}
+                      backPath={entryBackPath}
                     />
                   </CardContent>
                 </Card>
@@ -721,7 +728,7 @@ export function DashboardClient({ entries, profile, pinnedUsers = [], pinnedEntr
                               {entry.media_type === "tv" ? <Tv className="h-3 w-3" /> : <Film className="h-3 w-3" />}
                             </div>
                           )}
-                          <Link href={`/entries/${entry.id}`} className="flex items-center gap-2 flex-1 min-w-0">
+                          <Link href={entryBackPath ? `/entries/${entry.id}?back=${encodeURIComponent(entryBackPath)}` : `/entries/${entry.id}`} className="flex items-center gap-2 flex-1 min-w-0">
                             <span className="text-sm truncate flex-1">{entry.title}</span>
                             <StatusBadge status={entry.status ?? null} mediaType={entry.media_type} />
                             {prefs.score_chips ? (
@@ -774,7 +781,7 @@ export function DashboardClient({ entries, profile, pinnedUsers = [], pinnedEntr
                               {entry.media_type === "tv" ? <Tv className="h-3 w-3" /> : <Film className="h-3 w-3" />}
                             </div>
                           )}
-                          <Link href={`/entries/${entry.id}`} className="flex items-center gap-2 flex-1 min-w-0">
+                          <Link href={entryBackPath ? `/entries/${entry.id}?back=${encodeURIComponent(entryBackPath)}` : `/entries/${entry.id}`} className="flex items-center gap-2 flex-1 min-w-0">
                             <span className="text-sm truncate flex-1">{entry.title}</span>
                             <StatusBadge status={entry.status ?? null} mediaType={entry.media_type} />
                             {prefs.score_chips ? (

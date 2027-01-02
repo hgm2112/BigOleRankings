@@ -24,9 +24,10 @@ interface RankingListProps {
   title: string
   entries: RankedEntry[]
   type?: "best" | "worst"
+  backPath?: string
 }
 
-export function RankingList({ title, entries, type = "best" }: RankingListProps) {
+export function RankingList({ title, entries, type = "best", backPath }: RankingListProps) {
   const { prefs } = useCustomization()
 
   if (entries.length === 0) {
@@ -64,7 +65,7 @@ export function RankingList({ title, entries, type = "best" }: RankingListProps)
                   {entry.media_type === "tv" ? <Tv className="h-3 w-3" /> : <Film className="h-3 w-3" />}
                 </div>
               )}
-              <Link href={`/entries/${entry.id}`} className="flex items-center gap-2 flex-1 min-w-0">
+              <Link href={backPath ? `/entries/${entry.id}?back=${encodeURIComponent(backPath)}` : `/entries/${entry.id}`} className="flex items-center gap-2 flex-1 min-w-0">
                 <span className="text-sm truncate flex-1">{entry.title}</span>
                 <StatusBadge status={entry.status ?? null} mediaType={entry.media_type} />
                 {entry.media_type === "movie" && (entry.theater_visit_count ?? 0) > 0 && (

@@ -32,6 +32,7 @@ export default async function UserPage({ params }: { params: Promise<{ username:
         headerDescription=""
         showPinSection={false}
         fullRankingsHref={`/users/${profile.username}/ratings`}
+        entryBackPath={`/users/${profile.username}`}
       />
     </div>
   )
