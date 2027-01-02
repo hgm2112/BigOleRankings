@@ -324,7 +324,9 @@ function FeedRow({
         )}
         <div className="flex-1 min-w-0 flex flex-col gap-1 relative z-0 min-h-24">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-sm font-medium truncate">{displayName}</span>
+            <Link href={`/users/${event.user.username}`} className="relative z-10 text-sm font-medium truncate hover:underline">
+              {displayName}
+            </Link>
             {mobileActionClass && (
               <span className={cn("shrink-0 max-w-full truncate", mobileActionClass)}>{mobileAction}</span>
             )}
