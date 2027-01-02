@@ -232,7 +232,7 @@ function PinnedLastRated({ pinnedUser, pinnedEntry, myComparisonEntry }: {
             </p>
             <div className="mt-1 space-y-0.5 text-sm">
               <div className="flex items-center gap-1.5">
-                <span className="font-medium text-foreground shrink-0 w-28 truncate">{pinnedName}:</span>
+                <span className="font-medium text-foreground shrink-0">{pinnedName}:</span>
                 {prefs.score_chips ? (
                   <ScoreChip value={pinnedEntry.gut_rating} />
                 ) : (
@@ -242,7 +242,7 @@ function PinnedLastRated({ pinnedUser, pinnedEntry, myComparisonEntry }: {
               </div>
               {myComparisonEntry ? (
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-muted-foreground shrink-0 w-28">Your rating:</span>
+                  <span className="text-muted-foreground shrink-0">Your rating:</span>
                   {prefs.score_chips ? (
                     <ScoreChip value={myComparisonEntry.gut_rating} />
                   ) : (
@@ -265,7 +265,7 @@ function PinnedLastRated({ pinnedUser, pinnedEntry, myComparisonEntry }: {
         {pinnedEntry.detailed_enjoyment != null && (
           <div className="border-t border-border/50 mt-2 pt-2 space-y-1 text-sm">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-medium text-foreground shrink-0 w-28 truncate">{pinnedName}:</span>
+              <span className="font-medium text-foreground shrink-0">{pinnedName}:</span>
               {prefs.score_chips ? <ScoreChip value={pinTotal} /> : <span className="font-medium tabular-nums">{pinTotal}</span>}
               <span className="text-xs text-muted-foreground">/100</span>
             </div>
@@ -278,7 +278,7 @@ function PinnedLastRated({ pinnedUser, pinnedEntry, myComparisonEntry }: {
             {hasMyDetailed && (
               <>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-muted-foreground shrink-0 w-28">Your rating:</span>
+                  <span className="text-muted-foreground shrink-0">Your rating:</span>
                   {prefs.score_chips ? <ScoreChip value={myTotal} /> : <span className="font-medium tabular-nums">{myTotal}</span>}
                   <span className="text-xs text-muted-foreground">/100</span>
                   <span className={`font-medium ${diff > 0 ? "text-green-600" : diff < 0 ? "text-destructive" : ""}`}>
