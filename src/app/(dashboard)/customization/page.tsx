@@ -10,7 +10,7 @@ import { useCustomization } from "@/components/customization-provider"
 import { mergeCustomization, DEFAULT_CUSTOMIZATION, CustomizationPrefs, BACKGROUND_OPTIONS } from "@/lib/customization"
 
 const themes = [
-  { name: "default", label: "Default", primary: "oklch(0.5 0.22 29)" },
+  { name: "default", label: "Default", primary: "oklch(0.421 0.251 282)" },
   { name: "ocean", label: "Ocean", primary: "oklch(0.55 0.2 240)" },
   { name: "forest", label: "Forest", primary: "oklch(0.5 0.18 150)" },
   { name: "royal", label: "Royal", primary: "oklch(0.5 0.22 280)" },

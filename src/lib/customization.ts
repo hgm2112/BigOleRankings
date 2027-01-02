@@ -30,4 +30,8 @@ export const BACKGROUND_OPTIONS: { key: string; label: string; color: string }[]
   { key: "navy", label: "Navy", color: "oklch(0.22 0.055 255)" },
   { key: "purple", label: "Deep Purple", color: "oklch(0.22 0.06 290)" },
   { key: "teal", label: "Dark Teal", color: "oklch(0.21 0.05 195)" },
+  { key: "wine", label: "Wine", color: "oklch(0.23 0.07 15)" },
+  { key: "cobalt", label: "Cobalt", color: "oklch(0.25 0.10 260)" },
+  { key: "burnt-orange", label: "Burnt Orange", color: "oklch(0.27 0.08 45)" },
+  { key: "berry", label: "Berry", color: "oklch(0.24 0.09 345)" },
 ]

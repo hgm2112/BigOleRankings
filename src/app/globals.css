@@ -255,6 +255,42 @@
   --input: oklch(0.36 0.05 195);
 }
 
+.bg-wine {
+  --background: oklch(0.23 0.07 15);
+  --card: oklch(0.27 0.07 15);
+  --popover: oklch(0.27 0.07 15);
+  --muted: oklch(0.32 0.07 15);
+  --border: oklch(0.38 0.07 15);
+  --input: oklch(0.38 0.07 15);
+}
+
+.bg-cobalt {
+  --background: oklch(0.25 0.10 260);
+  --card: oklch(0.29 0.10 260);
+  --popover: oklch(0.29 0.10 260);
+  --muted: oklch(0.34 0.10 260);
+  --border: oklch(0.40 0.09 260);
+  --input: oklch(0.40 0.09 260);
+}
+
+.bg-burnt-orange {
+  --background: oklch(0.27 0.08 45);
+  --card: oklch(0.31 0.08 45);
+  --popover: oklch(0.31 0.08 45);
+  --muted: oklch(0.36 0.08 45);
+  --border: oklch(0.42 0.07 45);
+  --input: oklch(0.42 0.07 45);
+}
+
+.bg-berry {
+  --background: oklch(0.24 0.09 345);
+  --card: oklch(0.28 0.09 345);
+  --popover: oklch(0.28 0.09 345);
+  --muted: oklch(0.33 0.09 345);
+  --border: oklch(0.39 0.08 345);
+  --input: oklch(0.39 0.08 345);
+}
+
 @keyframes countdown-pulse {
   0% {
     transform: scale(1);
