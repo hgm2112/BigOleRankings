@@ -952,7 +952,35 @@ export function WatchingClient({
                       <div className="grid grid-cols-3 gap-1.5">
                         <Button size="sm" variant="secondary" className="px-2 bg-green-600 text-white hover:bg-green-700 border-transparent" onClick={() => transition(p, "finished")} disabled={!!busy || !!finishBusy}><CheckCircle2 className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">{finishing ? "Finishing..." : "Finish"}</span></Button>
                         <Button size="sm" variant="outline" className="px-2" onClick={() => transition(p, "stopped")} disabled={!!busy || !!finishBusy}><PauseCircle className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Pause</span></Button>
-                        <Button size="sm" variant="destructive" className="px-2" onClick={() => transition(p, "dnf")} disabled={!!busy || !!finishBusy}><XCircle className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">DNF</span></Button>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button size="sm" variant="destructive" className="px-2" disabled={!!busy || !!finishBusy}><XCircle className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">DNF</span></Button>
+                          </PopoverTrigger>
+                          <PopoverContent align="end" className="w-44 p-1">
+                            <div className="flex flex-col">
+                              <PopoverClose asChild>
+                                <button
+                                  type="button"
+                                  className="w-full text-left rounded-sm px-2 py-1.5 text-sm hover:bg-accent disabled:opacity-50"
+                                  onClick={() => transition(p, "dnf")}
+                                  disabled={!!busy || !!finishBusy}
+                                >
+                                  Mark as DNF
+                                </button>
+                              </PopoverClose>
+                              <PopoverClose asChild>
+                                <button
+                                  type="button"
+                                  className="w-full text-left rounded-sm px-2 py-1.5 text-sm hover:bg-accent text-destructive disabled:opacity-50"
+                                  onClick={() => setDeleteTarget(p)}
+                                  disabled={!!busy || !!finishBusy}
+                                >
+                                  Remove
+                                </button>
+                              </PopoverClose>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
                       </div>
                     </div>
                   </CardContent>
